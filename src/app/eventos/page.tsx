@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { AppShell } from "@/components/AppShell";
 import { PageHeader } from "@/components/PageHeader";
 import { Modal } from "@/components/Modal";
@@ -14,6 +15,10 @@ const ESTADOS = ["Preparación", "En Progreso", "Finalizado"];
 const TIPOS = ["Competitivo", "Personal (Coming soon..)"];
 
 export default function EventosPage() {
+
+  const searchParams = useSearchParams();
+  const temporadaId = searchParams.get("temporada");
+
   const [items, setItems] = useState<Evento[]>([]);
   const [equipos, setEquipos] = useState<Equipo[]>([]);
   const [temps, setTemps] = useState<Temporada[]>([]);
@@ -23,12 +28,24 @@ export default function EventosPage() {
     tipo: TIPOS[0], estado: ESTADOS[0], equipos: [] as number[], temporada: 0
   });
 
-  const load = () => EventosService.list().then(setItems).catch(console.error);
-  useEffect(() => {
-    load();
-    EquiposService.list().then(setEquipos).catch(() => {});
-    TemporadasService.list().then(setTemps).catch(() => {});
-  }, []);
+    const load = async () => {
+    try {
+      const data = await EventosService.list();
+
+      if (temporadaId) {
+        const filtrados = data.filter(
+          ev => ev.temporada?.id === Number(temporadaId)
+        );
+
+        setItems(filtrados);
+      } else {
+        setItems(data);
+      }
+
+    } catch (error) {
+      console.error(error);
+    }
+};
 
   const toggleEquipo = (id: number) =>
     setForm(f => ({ ...f, equipos: f.equipos.includes(id) ? f.equipos.filter(x => x !== id) : [...f.equipos, id] }));
