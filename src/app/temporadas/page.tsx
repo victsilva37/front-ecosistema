@@ -58,7 +58,7 @@ export default function TemporadasPage() {
         {items.map(t => {
           const eventos = t.eventos || [];
           return (
-            <Link key={t.id} href={`/temporadas/${t.id}`} className="card p-6 flex items-center gap-8 hover:border-cyan-glow/40 transition">
+            <Link key={t.id} href={`/eventos?temporada=${t.id}`} className="card p-6 flex items-center gap-8 hover:border-cyan-glow/40 transition">
               <div className="font-display text-5xl font-bold text-cyan-glow w-24">{Math.round(t.porc_avance ?? 0)}%</div>
               <div className="flex-1">
                 <div className="font-display text-2xl font-bold text-ink">{t.nombre_temp}</div>
