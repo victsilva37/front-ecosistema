@@ -1,0 +1,49 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap');
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root { color-scheme: dark; }
+
+html, body { background: #05070f; color: #e6ecff; }
+
+body {
+  font-family: 'Inter', system-ui, sans-serif;
+  background-image:
+    radial-gradient(1200px 600px at 15% -10%, rgba(10,94,255,0.22), transparent 60%),
+    radial-gradient(900px 500px at 110% 0%, rgba(34,230,255,0.10), transparent 60%),
+    linear-gradient(180deg, #05070f 0%, #060914 100%);
+  min-height: 100vh;
+}
+
+@layer components {
+  .card {
+    @apply bg-bg-surface/80 backdrop-blur-md border border-line rounded-2xl shadow-panel;
+  }
+  .input {
+    @apply w-full bg-bg-elevated/70 border border-line rounded-xl px-4 py-2.5 text-ink placeholder:text-ink-mute
+           focus:outline-none focus:border-cyan-glow focus:ring-2 focus:ring-cyan-glow/20 transition;
+  }
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl font-semibold text-sm transition
+           disabled:opacity-50 disabled:cursor-not-allowed;
+  }
+  .btn-primary {
+    @apply btn bg-gradient-to-r from-electric-500 to-electric-400 text-white hover:from-electric-400 hover:to-cyan-glow
+           shadow-[0_8px_30px_-6px_rgba(10,94,255,0.6)];
+  }
+  .btn-ghost {
+    @apply btn bg-bg-elevated/60 border border-line text-ink hover:border-cyan-glow/60 hover:text-cyan-glow;
+  }
+  .btn-danger {
+    @apply btn bg-danger/10 border border-danger/30 text-danger hover:bg-danger/20;
+  }
+  .label { @apply block text-xs font-semibold uppercase tracking-wider text-ink-dim mb-1.5; }
+  .chip { @apply inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold uppercase tracking-wider; }
+}
+
+/* scrollbar */
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-track { background: #05070f; }
+::-webkit-scrollbar-thumb { background: #1b2748; border-radius: 8px; }
+::-webkit-scrollbar-thumb:hover { background: #0a5eff; }

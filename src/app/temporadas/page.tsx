@@ -1,0 +1,65 @@
+"use client";
+import { useEffect, useState } from "react";
+import Link from "next/link";
+import { AppShell } from "@/components/AppShell";
+import { PageHeader } from "@/components/PageHeader";
+import { Modal } from "@/components/Modal";
+import { TemporadasService } from "@/services/temporadas.service";
+import type { Temporada } from "@/types";
+import { Plus } from "lucide-react";
+
+export default function TemporadasPage() {
+  const [items, setItems] = useState<Temporada[]>([]);
+  const [open, setOpen] = useState(false);
+  const [form, setForm] = useState({ nombre_temp: "", fecha_inicio_temp: "", fecha_termino_temp: "" });
+
+  const load = () => TemporadasService.list().then(setItems).catch(console.error);
+  useEffect(() => { load(); }, []);
+
+  const submit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    await TemporadasService.create({ ...form, porc_avance: 0 });
+    setOpen(false); setForm({ nombre_temp: "", fecha_inicio_temp: "", fecha_termino_temp: "" });
+    load();
+  };
+
+  return (
+    <AppShell>
+      <PageHeader title="Temporadas"
+        actions={<button onClick={() => setOpen(true)} className="btn-primary"><Plus className="w-4 h-4" /> Nueva Temporada</button>}
+      />
+      <div className="grid gap-4">
+        {items.map(t => {
+          const eventos = t.eventos || [];
+          return (
+            <Link key={t.id} href={`/temporadas/${t.id}`} className="card p-6 flex items-center gap-8 hover:border-cyan-glow/40 transition">
+              <div className="font-display text-5xl font-bold text-cyan-glow w-24">{Math.round(t.porc_avance ?? 0)}%</div>
+              <div className="flex-1">
+                <div className="font-display text-2xl font-bold text-ink">{t.nombre_temp}</div>
+                <div className="text-sm text-ink-dim mt-1">
+                  {new Date(t.fecha_inicio_temp).toLocaleDateString("es-CL")} – {new Date(t.fecha_termino_temp).toLocaleDateString("es-CL")}
+                </div>
+              </div>
+              <div className="text-sm text-ink-dim space-y-1 text-right">
+                <div>Eventos activos: <span className="text-ink font-semibold">{eventos.length}</span></div>
+              </div>
+            </Link>
+          );
+        })}
+        {items.length === 0 && <div className="card p-10 text-center text-ink-mute">No hay temporadas. Crea la primera.</div>}
+      </div>
+
+      <Modal open={open} onClose={() => setOpen(false)} title="Nueva Temporada">
+        <form onSubmit={submit} className="space-y-4">
+          <div><label className="label">Nombre de la temporada</label>
+            <input className="input" value={form.nombre_temp} onChange={e => setForm({ ...form, nombre_temp: e.target.value })} required /></div>
+          <div><label className="label">Fecha de inicio</label>
+            <input type="date" className="input" value={form.fecha_inicio_temp} onChange={e => setForm({ ...form, fecha_inicio_temp: e.target.value })} required /></div>
+          <div><label className="label">Fecha de término</label>
+            <input type="date" className="input" value={form.fecha_termino_temp} onChange={e => setForm({ ...form, fecha_termino_temp: e.target.value })} required /></div>
+          <button type="submit" className="btn-primary w-full">Crear</button>
+        </form>
+      </Modal>
+    </AppShell>
+  );
+}

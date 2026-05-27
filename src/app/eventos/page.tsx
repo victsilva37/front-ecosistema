@@ -1,0 +1,126 @@
+"use client";
+import { useEffect, useState } from "react";
+import Link from "next/link";
+import { AppShell } from "@/components/AppShell";
+import { PageHeader } from "@/components/PageHeader";
+import { Modal } from "@/components/Modal";
+import { EventosService } from "@/services/eventos.service";
+import { EquiposService } from "@/services/equipos.service";
+import { TemporadasService } from "@/services/temporadas.service";
+import type { Evento, Equipo, Temporada } from "@/types";
+import { Plus } from "lucide-react";
+
+const ESTADOS = ["Preparación", "En Progreso", "Finalizado"];
+const TIPOS = ["Competitivo", "Personal (Coming soon..)"];
+
+export default function EventosPage() {
+  const [items, setItems] = useState<Evento[]>([]);
+  const [equipos, setEquipos] = useState<Equipo[]>([]);
+  const [temps, setTemps] = useState<Temporada[]>([]);
+  const [open, setOpen] = useState(false);
+  const [form, setForm] = useState({
+    nombre_evento: "", fecha_inicio_ev: "", fecha_termino_ev: "",
+    tipo: TIPOS[0], estado: ESTADOS[0], equipos: [] as number[], temporada: 0
+  });
+
+  const load = () => EventosService.list().then(setItems).catch(console.error);
+  useEffect(() => {
+    load();
+    EquiposService.list().then(setEquipos).catch(() => {});
+    TemporadasService.list().then(setTemps).catch(() => {});
+  }, []);
+
+  const toggleEquipo = (id: number) =>
+    setForm(f => ({ ...f, equipos: f.equipos.includes(id) ? f.equipos.filter(x => x !== id) : [...f.equipos, id] }));
+
+  const submit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    // Nota: ajusta tipo_evento/estado_evento a IDs reales de Strapi si tienes catálogos
+    await EventosService.create({
+      nombre_evento: form.nombre_evento,
+      fecha_inicio_ev: form.fecha_inicio_ev,
+      fecha_termino_ev: form.fecha_termino_ev,
+      equipos: form.equipos,
+      ...(form.temporada ? { temporada: form.temporada } : {})
+    } as any);
+    setOpen(false);
+    load();
+  };
+
+  return (
+    <AppShell>
+      <PageHeader title="Eventos"
+        actions={<button onClick={() => setOpen(true)} className="btn-primary"><Plus className="w-4 h-4" /> Nuevo Evento</button>}
+      />
+      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-5">
+        {items.map(ev => (
+          <Link key={ev.id} href={`/eventos/${ev.id}`}
+            className="card aspect-[3/4] overflow-hidden relative group hover:border-cyan-glow/50 transition">
+            {ev.img_banner ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={ev.img_banner} alt={ev.nombre_evento} className="absolute inset-0 w-full h-full object-cover opacity-80 group-hover:opacity-100 transition" />
+            ) : (
+              <div className="absolute inset-0 bg-gradient-to-br from-electric-700 via-electric-500 to-cyan-glow/60" />
+            )}
+            <div className="absolute inset-0 bg-gradient-to-t from-bg via-bg/40 to-transparent" />
+            <div className="absolute bottom-0 left-0 right-0 p-4">
+              <div className="font-display font-bold text-lg text-white drop-shadow">{ev.nombre_evento}</div>
+              <div className="text-xs text-cyan-soft mt-1">{ev.estado_evento?.nombre_estado_ev || "—"}</div>
+            </div>
+          </Link>
+        ))}
+        <button onClick={() => setOpen(true)}
+          className="card aspect-[3/4] grid place-items-center border-dashed text-ink-dim hover:text-cyan-glow hover:border-cyan-glow/50 transition">
+          <Plus className="w-12 h-12" strokeWidth={1.5} />
+        </button>
+      </div>
+
+      <Modal open={open} onClose={() => setOpen(false)} title="Nuevo Evento">
+        <form onSubmit={submit} className="space-y-4 max-h-[70vh] overflow-y-auto pr-1">
+          <div><label className="label">Nombre del evento</label>
+            <input className="input" value={form.nombre_evento} onChange={e => setForm({ ...form, nombre_evento: e.target.value })} required /></div>
+          <div className="grid grid-cols-2 gap-3">
+            <div><label className="label">Fecha inicio</label>
+              <input type="date" className="input" value={form.fecha_inicio_ev} onChange={e => setForm({ ...form, fecha_inicio_ev: e.target.value })} required /></div>
+            <div><label className="label">Fecha término</label>
+              <input type="date" className="input" value={form.fecha_termino_ev} onChange={e => setForm({ ...form, fecha_termino_ev: e.target.value })} required /></div>
+          </div>
+          <div><label className="label">Temporada</label>
+            <select className="input" value={form.temporada} onChange={e => setForm({ ...form, temporada: Number(e.target.value) })}>
+              <option value={0}>—</option>
+              {temps.map(t => <option key={t.id} value={t.id}>{t.nombre_temp}</option>)}
+            </select></div>
+          <div><label className="label">Tipo de evento</label>
+            <div className="space-y-2">
+              {TIPOS.map(tp => (
+                <label key={tp} className="flex items-center gap-2 px-3 py-2 rounded-lg bg-bg-elevated/60 border border-line cursor-pointer">
+                  <input type="radio" name="tipo" checked={form.tipo === tp} onChange={() => setForm({ ...form, tipo: tp })} className="accent-cyan-glow" />
+                  <span className="text-sm">{tp}</span>
+                </label>
+              ))}
+            </div></div>
+          <div><label className="label">Equipos (si es competitivo)</label>
+            <div className="space-y-2 max-h-40 overflow-y-auto">
+              {equipos.length === 0 && <div className="text-xs text-ink-mute">No hay equipos registrados.</div>}
+              {equipos.map(eq => (
+                <label key={eq.id} className="flex items-center gap-2 px-3 py-2 rounded-lg bg-bg-elevated/60 border border-line cursor-pointer">
+                  <input type="checkbox" checked={form.equipos.includes(eq.id)} onChange={() => toggleEquipo(eq.id)} className="accent-cyan-glow" />
+                  <span className="text-sm">{eq.nombre_equipo}</span>
+                </label>
+              ))}
+            </div></div>
+          <div><label className="label">Estado</label>
+            <div className="space-y-2">
+              {ESTADOS.map(es => (
+                <label key={es} className="flex items-center gap-2 px-3 py-2 rounded-lg bg-bg-elevated/60 border border-line cursor-pointer">
+                  <input type="radio" name="estado" checked={form.estado === es} onChange={() => setForm({ ...form, estado: es })} className="accent-cyan-glow" />
+                  <span className="text-sm">{es}</span>
+                </label>
+              ))}
+            </div></div>
+          <button type="submit" className="btn-primary w-full">Crear</button>
+        </form>
+      </Modal>
+    </AppShell>
+  );
+}
