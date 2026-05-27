@@ -18,9 +18,35 @@ export default function TemporadasPage() {
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
-    await TemporadasService.create({ ...form, porc_avance: 0 });
-    setOpen(false); setForm({ nombre_temp: "", fecha_inicio_temp: "", fecha_termino_temp: "" });
-    load();
+
+    const fechaInicio = new Date(form.fecha_inicio_temp);
+    const fechaTermino = new Date(form.fecha_termino_temp);
+
+    // Validación fechas
+    if (fechaTermino < fechaInicio) {
+      alert("La fecha de término no puede ser menor a la fecha de inicio.");
+      return;
+    }
+
+    try {
+      await TemporadasService.create({
+        ...form,
+        porc_avance: 0,
+      });
+
+      setOpen(false);
+
+      setForm({
+        nombre_temp: "",
+        fecha_inicio_temp: "",
+        fecha_termino_temp: "",
+      });
+
+      load();
+    } catch (error) {
+      console.error(error);
+      alert("Ocurrió un error al crear la temporada.");
+    }
   };
 
   return (
@@ -37,7 +63,7 @@ export default function TemporadasPage() {
               <div className="flex-1">
                 <div className="font-display text-2xl font-bold text-ink">{t.nombre_temp}</div>
                 <div className="text-sm text-ink-dim mt-1">
-                  {new Date(t.fecha_inicio_temp).toLocaleDateString("es-CL")} – {new Date(t.fecha_termino_temp).toLocaleDateString("es-CL")}
+                  Desde el {new Date(t.fecha_inicio_temp).toLocaleDateString("es-CL")} hasta {new Date(t.fecha_termino_temp).toLocaleDateString("es-CL")}
                 </div>
               </div>
               <div className="text-sm text-ink-dim space-y-1 text-right">
