@@ -234,14 +234,27 @@ export default function EventosPage() {
           
     
           <div><label className="label">Tipo de evento</label>
-            <div className="space-y-2">
-              {TIPOS.map(tp => (
-                <label key={tp} className="flex items-center gap-2 px-3 py-2 rounded-lg bg-bg-elevated/60 border border-line cursor-pointer">
-                  <input type="radio" name="tipo" checked={form.tipo === tp} onChange={() => setForm({ ...form, tipo: tp })} className="accent-cyan-glow" />
-                  <span className="text-sm">{tp}</span>
-                </label>
-              ))}
-            </div></div>
+
+            <select
+              className="input"
+              value={form.tipo}
+              onChange={(e) =>
+                setForm({
+                  ...form,
+                  tipo: e.target.value
+                })
+              }
+            >
+              <option value="Competitivo">
+                Competitivo
+              </option>
+
+              <option value="Personal" disabled>
+                Personal (Próximamente)
+              </option>
+            </select>
+          </div>
+          
           <div><label className="label">Equipos (si es competitivo)</label>
             <div className="space-y-2 max-h-40 overflow-y-auto">
               {equipos.length === 0 && <div className="text-xs text-ink-mute">No hay equipos registrados.</div>}
