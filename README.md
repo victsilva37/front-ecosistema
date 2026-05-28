@@ -1,26 +1,70 @@
 # CHANGELOG - develop
 
+---
+
 ## 27-05-2026
 
-**bug/front-01-fecha-termino-temp:**
--   Validación de fechas temporada.
--   Archivo:
-    -   `app/temporadas/page.tsx`
-   
-**bug/front-02-ver-eventos-temp:**
--   Redirección y filtro eventos por temporada.
--   Archivos:
-    -   `app/temporadas/page.tsx`
-    -   `app/eventos/page.tsx`
+### bug/front-01-fecha-termino-temp
+
+- Validación de fechas en formulario de temporadas.
+
+#### Archivos modificados
+
+- `app/temporadas/page.tsx`
+
+---
+
+### bug/front-02-ver-eventos-temp
+
+- Redirección desde temporadas hacia eventos.
+- Filtro de eventos por temporada seleccionada.
+
+#### Archivos modificados
+
+- `app/temporadas/page.tsx`
+- `app/eventos/page.tsx`
+
 ---
 
 ## 28-05-2026
 
-**task/front-03-images-eventos:**
--   `app/eventos/page.tsx`
-    -  Modificación de función **submit** para crear el evento con las imágenes. 
-    -  Nuevos inputs de tipo archivo para subir: imagen del Logo y banner del evento.
+### task/front-03-images-eventos
 
--   `services/eventos.service.ts`
-    - Modificación método create para subida de archivos.
+- Implementación de subida de imágenes para eventos.
+- Integración de Logo y Banner usando Media Library de Strapi.
+- Actualización de función `submit` para soportar archivos.
+- Visualización de banner en cards de eventos.
+
+#### Archivos modificados
+
+- `app/eventos/page.tsx`
+  - Nuevos inputs tipo `file`.
+  - Modificación función `submit`.
+  - Render dinámico de banner del evento.
+
+- `services/eventos.service.ts`
+  - Modificación método `create`.
+  - Soporte `multipart/form-data`.
+
+- `types/index.ts`
+  - Actualización interfaz `Evento`.
+  - Nuevos campos multimedia:
+    - `img_logo_ev`
+    - `img_banner_ev`
+
+- `lib/api.ts`
+  - Ajustes headers Axios para compatibilidad JSON + multipart.
+
+---
+
+### task/front-04-select-tipo-evento
+
+- Reemplazo de radio buttons por componente `select`.
+- Opción "Personal" deshabilitada para futuras versiones.
+- Preparación de lógica dinámica según tipo de evento.
+
+#### Archivos modificados
+
+- `app/eventos/page.tsx`
+
 ---
