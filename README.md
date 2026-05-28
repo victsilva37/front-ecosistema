@@ -12,3 +12,15 @@
 -   Archivos:
     -   `app/temporadas/page.tsx`
     -   `app/eventos/page.tsx`
+---
+
+## 28-05-2026
+
+**task/front-03-images-eventos:**
+-   `app/eventos/page.tsx`
+    -  Modificación de función **submit** para crear el evento con las imágenes. 
+    -  Nuevos inputs de tipo archivo para subir: imagen del Logo y banner del evento.
+
+-   `services/eventos.service.ts`
+    - Modificación método create para subida de archivos.
+---
