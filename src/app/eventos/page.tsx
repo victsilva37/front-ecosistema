@@ -24,8 +24,15 @@ export default function EventosPage() {
   const [temps, setTemps] = useState<Temporada[]>([]);
   const [open, setOpen] = useState(false);
   const [form, setForm] = useState({
-    nombre_evento: "", fecha_inicio_ev: "", fecha_termino_ev: "",
-    tipo: TIPOS[0], estado: ESTADOS[0], equipos: [] as number[], temporada: 0
+    nombre_evento: "",
+    fecha_inicio_ev: "",
+    fecha_termino_ev: "",
+    tipo: TIPOS[0],
+    estado: ESTADOS[0],
+    equipos: [] as number[],
+
+    logo: null as File | null,
+    banner: null as File | null,
   });
 
     const load = async () => {
@@ -45,23 +52,108 @@ export default function EventosPage() {
     } catch (error) {
       console.error(error);
     }
-};
+  };
+
+  useEffect(() => {
+    load();
+
+    EquiposService.list()
+      .then(setEquipos)
+      .catch(console.error);
+
+    TemporadasService.list()
+      .then(setTemps)
+      .catch(console.error);
+
+  }, [temporadaId]);
 
   const toggleEquipo = (id: number) =>
     setForm(f => ({ ...f, equipos: f.equipos.includes(id) ? f.equipos.filter(x => x !== id) : [...f.equipos, id] }));
 
   const submit = async (e: React.FormEvent) => {
+
     e.preventDefault();
-    // Nota: ajusta tipo_evento/estado_evento a IDs reales de Strapi si tienes catálogos
-    await EventosService.create({
-      nombre_evento: form.nombre_evento,
-      fecha_inicio_ev: form.fecha_inicio_ev,
-      fecha_termino_ev: form.fecha_termino_ev,
-      equipos: form.equipos,
-      ...(form.temporada ? { temporada: form.temporada } : {})
-    } as any);
-    setOpen(false);
-    load();
+
+    try {
+
+      let logoId = null;
+      let bannerId = null;
+
+      // SUBIR LOGO
+      if (form.logo) {
+
+        const uploadedLogo = await EventosService.uploadImage(form.logo);
+
+        logoId = uploadedLogo.id;
+      }
+
+      // SUBIR BANNER
+      if (form.banner) {
+
+        const uploadedBanner = await EventosService.uploadImage(form.banner);
+
+        bannerId = uploadedBanner.id;
+      }
+
+      // PAYLOAD LIMPIO
+      const payload: any = {
+
+        nombre_evento: form.nombre_evento,
+
+      };
+
+      // OPCIONALES
+      if (form.fecha_inicio_ev) {
+        payload.fecha_inicio_ev = form.fecha_inicio_ev;
+      }
+
+      if (form.fecha_termino_ev) {
+        payload.fecha_termino_ev = form.fecha_termino_ev;
+      }
+
+      if (temporadaId) {
+        payload.temporada = Number(temporadaId);
+      }
+
+      // SOLO SI HAY EQUIPOS
+      if (form.equipos.length > 0) {
+        payload.equipos = form.equipos;
+      }
+
+      // IMÁGENES
+      if (logoId) {
+        payload.img_logo_ev = logoId;
+      }
+
+      if (bannerId) {
+        payload.img_banner_ev = bannerId;
+      }
+
+      console.log(payload);
+
+      await EventosService.create(payload);
+
+      setOpen(false);
+
+      setForm({
+        nombre_evento: "",
+        fecha_inicio_ev: "",
+        fecha_termino_ev: "",
+        tipo: TIPOS[0],
+        estado: ESTADOS[0],
+        equipos: [],
+        logo: null,
+        banner: null,
+      });
+
+      load();
+
+    } catch (error: any) {
+
+      console.error(error.response?.data || error);
+
+      alert("Error al crear evento");
+    }
   };
 
   return (
@@ -70,12 +162,18 @@ export default function EventosPage() {
         actions={<button onClick={() => setOpen(true)} className="btn-primary"><Plus className="w-4 h-4" /> Nuevo Evento</button>}
       />
       <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-5">
+       
+
         {items.map(ev => (
           <Link key={ev.id} href={`/eventos/${ev.id}`}
             className="card aspect-[3/4] overflow-hidden relative group hover:border-cyan-glow/50 transition">
-            {ev.img_banner ? (
+            {ev.img_banner_ev?.url ? (
               // eslint-disable-next-line @next/next/no-img-element
-              <img src={ev.img_banner} alt={ev.nombre_evento} className="absolute inset-0 w-full h-full object-cover opacity-80 group-hover:opacity-100 transition" />
+              <img
+                src={`http://localhost:1337${ev.img_banner_ev.url}`}
+                alt={ev.nombre_evento}
+                className="absolute inset-0 w-full h-full object-cover opacity-80 group-hover:opacity-100 transition"
+              />
             ) : (
               <div className="absolute inset-0 bg-gradient-to-br from-electric-700 via-electric-500 to-cyan-glow/60" />
             )}
@@ -94,6 +192,36 @@ export default function EventosPage() {
 
       <Modal open={open} onClose={() => setOpen(false)} title="Nuevo Evento">
         <form onSubmit={submit} className="space-y-4 max-h-[70vh] overflow-y-auto pr-1">
+           <div>
+            <label className="label">Logo del evento</label>
+              <input
+                type="file"
+                accept="image/*"
+                className="input"
+                onChange={(e) =>
+                  setForm({
+                    ...form,
+                    logo: e.target.files?.[0] || null
+                  })
+                }
+              />
+          </div>
+
+          <div>
+            <label className="label">Banner del evento</label>
+
+            <input
+              type="file"
+              accept="image/*"
+              className="input"
+              onChange={(e) =>
+                setForm({
+                  ...form,
+                  banner: e.target.files?.[0] || null
+                })
+              }
+            />
+          </div>
           <div><label className="label">Nombre del evento</label>
             <input className="input" value={form.nombre_evento} onChange={e => setForm({ ...form, nombre_evento: e.target.value })} required /></div>
           <div className="grid grid-cols-2 gap-3">
@@ -102,11 +230,9 @@ export default function EventosPage() {
             <div><label className="label">Fecha término</label>
               <input type="date" className="input" value={form.fecha_termino_ev} onChange={e => setForm({ ...form, fecha_termino_ev: e.target.value })} required /></div>
           </div>
-          <div><label className="label">Temporada</label>
-            <select className="input" value={form.temporada} onChange={e => setForm({ ...form, temporada: Number(e.target.value) })}>
-              <option value={0}>—</option>
-              {temps.map(t => <option key={t.id} value={t.id}>{t.nombre_temp}</option>)}
-            </select></div>
+          
+          
+    
           <div><label className="label">Tipo de evento</label>
             <div className="space-y-2">
               {TIPOS.map(tp => (
