@@ -34,6 +34,15 @@ export default function EventosPage() {
     logo: null as File | null,
     banner: null as File | null,
   });
+  const [equiposPage, setEquiposPage] = useState(0);
+    const equiposPorPagina = 6;
+
+  const equiposPaginados = equipos.slice(
+    equiposPage * equiposPorPagina,
+    (equiposPage + 1) * equiposPorPagina
+  );
+
+  const totalPaginas = Math.ceil(equipos.length / equiposPorPagina);
 
     const load = async () => {
     try {
@@ -97,12 +106,9 @@ export default function EventosPage() {
 
       // PAYLOAD LIMPIO
       const payload: any = {
-
         nombre_evento: form.nombre_evento,
-
       };
 
-      // OPCIONALES
       if (form.fecha_inicio_ev) {
         payload.fecha_inicio_ev = form.fecha_inicio_ev;
       }
@@ -115,12 +121,12 @@ export default function EventosPage() {
         payload.temporada = Number(temporadaId);
       }
 
-      // SOLO SI HAY EQUIPOS
       if (form.equipos.length > 0) {
-        payload.equipos = form.equipos;
+        payload.equipos = {
+          connect: form.equipos,
+        };
       }
 
-      // IMÁGENES
       if (logoId) {
         payload.img_logo_ev = logoId;
       }
@@ -255,25 +261,125 @@ export default function EventosPage() {
             </select>
           </div>
           
-          <div><label className="label">Equipos (si es competitivo)</label>
-            <div className="space-y-2 max-h-40 overflow-y-auto">
-              {equipos.length === 0 && <div className="text-xs text-ink-mute">No hay equipos registrados.</div>}
-              {equipos.map(eq => (
-                <label key={eq.id} className="flex items-center gap-2 px-3 py-2 rounded-lg bg-bg-elevated/60 border border-line cursor-pointer">
-                  <input type="checkbox" checked={form.equipos.includes(eq.id)} onChange={() => toggleEquipo(eq.id)} className="accent-cyan-glow" />
-                  <span className="text-sm">{eq.nombre_equipo}</span>
-                </label>
-              ))}
-            </div></div>
-          <div><label className="label">Estado</label>
-            <div className="space-y-2">
-              {ESTADOS.map(es => (
-                <label key={es} className="flex items-center gap-2 px-3 py-2 rounded-lg bg-bg-elevated/60 border border-line cursor-pointer">
-                  <input type="radio" name="estado" checked={form.estado === es} onChange={() => setForm({ ...form, estado: es })} className="accent-cyan-glow" />
-                  <span className="text-sm">{es}</span>
-                </label>
-              ))}
-            </div></div>
+          <div>
+           {form.tipo === "Competitivo" && (
+    <div>
+      <label className="label">
+        Equipos participantes
+      </label>
+
+      {equipos.length === 0 ? (
+        <div className="text-xs text-ink-mute">
+          No hay equipos registrados.
+        </div>
+      ) : (
+        <>
+          <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
+            {equiposPaginados.map((eq) => {
+              const selected = form.equipos.includes(eq.id);
+
+              return (
+                <button
+                  type="button"
+                  key={eq.id}
+                  onClick={() => toggleEquipo(eq.id)}
+                  className={`
+                    relative rounded-xl border p-3 transition
+                    flex flex-col items-center justify-center gap-2
+                    hover:border-cyan-glow/60
+                    ${
+                      selected
+                        ? "border-cyan-glow bg-cyan-glow/10"
+                        : "border-line bg-bg-elevated/60"
+                    }
+                  `}
+                >
+                  <div className="w-14 h-14 rounded-full overflow-hidden bg-bg flex items-center justify-center border border-line">
+
+                    {eq.img_logo_eq ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img
+                        src={`http://localhost:1337${eq.img_logo_eq.url}`}
+                        alt={eq.nombre_equipo}
+                        className="w-full h-full object-cover"
+                      />
+                    ) : (
+                      <img
+                        src="/images/default-team.png"
+                        alt="Equipo"
+                        className="w-8 h-8 opacity-60"
+                      />
+                    )}
+                  </div>
+
+                  <span className="text-xs text-center font-medium">
+                    {eq.nombre_equipo}
+                  </span>
+
+                  {selected && (
+                    <div className="absolute top-2 right-2 w-2 h-2 rounded-full bg-cyan-glow" />
+                  )}
+                </button>
+              );
+            })}
+          </div>
+
+          {totalPaginas > 1 && (
+            <div className="flex items-center justify-between mt-4">
+              <button
+                type="button"
+                disabled={equiposPage === 0}
+                onClick={() =>
+                  setEquiposPage((p) => Math.max(p - 1, 0))
+                }
+                className="btn-secondary disabled:opacity-40"
+              >
+                Anterior
+              </button>
+
+              <span className="text-xs text-ink-mute">
+                Página {equiposPage + 1} de {totalPaginas}
+              </span>
+
+              <button
+                type="button"
+                disabled={equiposPage >= totalPaginas - 1}
+                onClick={() =>
+                  setEquiposPage((p) =>
+                    Math.min(p + 1, totalPaginas - 1)
+                  )
+                }
+                className="btn-secondary disabled:opacity-40"
+              >
+                Siguiente
+              </button>
+            </div>
+          )}
+        </>
+      )}
+    </div>
+  )}
+  </div>     
+         
+         
+         
+         
+         
+         
+         
+         
+         
+          <div>
+          <label className="label">Estado</label>
+          <div className="space-y-2">
+            {ESTADOS.map(es => (
+              <label key={es} className="flex items-center gap-2 px-3 py-2 rounded-lg bg-bg-elevated/60 border border-line cursor-pointer">
+                <input type="radio" name="estado" checked={form.estado === es} onChange={() => setForm({ ...form, estado: es })} className="accent-cyan-glow" />
+                <span className="text-sm">{es}</span>
+              </label>
+            ))}
+          </div>
+        </div>
           <button type="submit" className="btn-primary w-full">Crear</button>
         </form>
       </Modal>
