@@ -89,4 +89,24 @@
   - Paginación visual de equipos.
   - Integración de logos mediante URL de Strapi.
 
+### task/front-07-logo-equipo
+
+- Implementación de subida de logos para equipos.
+- Refactor del formulario de creación de equipos.
+- Visualización dinámica del logo del equipo.
+- Fallback visual usando icono `Shield` para equipos sin logo.
+
+#### Archivos modificados
+
+- `app/equipos/page.tsx`
+  - Nuevo input tipo `file`.
+  - Refactor de estado local (`form`).
+  - Nueva lógica `submit` para subida de imágenes.
+  - Render dinámico de logos desde Strapi.
+
+- `services/equipos.service.ts`
+  - Nuevo método `uploadImage`.
+  - Integración endpoint `/upload`.
+
+---
 ---
