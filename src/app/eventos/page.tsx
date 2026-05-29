@@ -11,7 +11,7 @@ import { TemporadasService } from "@/services/temporadas.service";
 import type { Evento, Equipo, Temporada } from "@/types";
 import { Plus } from "lucide-react";
 
-const ESTADOS = ["Preparación", "En Progreso", "Finalizado"];
+
 const TIPOS = ["Competitivo", "Personal (Coming soon..)"];
 
 export default function EventosPage() {
@@ -28,7 +28,6 @@ export default function EventosPage() {
     fecha_inicio_ev: "",
     fecha_termino_ev: "",
     tipo: TIPOS[0],
-    estado: ESTADOS[0],
     equipos: [] as number[],
 
     logo: null as File | null,
@@ -146,7 +145,6 @@ export default function EventosPage() {
         fecha_inicio_ev: "",
         fecha_termino_ev: "",
         tipo: TIPOS[0],
-        estado: ESTADOS[0],
         equipos: [],
         logo: null,
         banner: null,
@@ -160,6 +158,33 @@ export default function EventosPage() {
 
       alert("Error al crear evento");
     }
+  };
+
+  const getEstadoEvento = (
+    fechaInicio: string,
+    fechaTermino: string
+  ) => {
+
+    const hoy = new Date();
+
+    const inicio = new Date(fechaInicio);
+
+    const termino = new Date(fechaTermino);
+
+    // reset horas
+    hoy.setHours(0, 0, 0, 0);
+    inicio.setHours(0, 0, 0, 0);
+    termino.setHours(0, 0, 0, 0);
+
+    if (hoy < inicio) {
+      return "Preparación";
+    }
+
+    if (hoy > termino) {
+      return "Finalizado";
+    }
+
+    return "En Progreso";
   };
 
   return (
@@ -186,7 +211,12 @@ export default function EventosPage() {
             <div className="absolute inset-0 bg-gradient-to-t from-bg via-bg/40 to-transparent" />
             <div className="absolute bottom-0 left-0 right-0 p-4">
               <div className="font-display font-bold text-lg text-white drop-shadow">{ev.nombre_evento}</div>
-              <div className="text-xs text-cyan-soft mt-1">{ev.estado_evento?.nombre_estado_ev || "—"}</div>
+              <div className="text-xs text-cyan-soft mt-1">
+                {getEstadoEvento(
+                  ev.fecha_inicio_ev,
+                  ev.fecha_termino_ev
+                )}
+              </div>
             </div>
           </Link>
         ))}
@@ -263,123 +293,104 @@ export default function EventosPage() {
           
           <div>
            {form.tipo === "Competitivo" && (
-    <div>
-      <label className="label">
-        Equipos participantes
-      </label>
-
-      {equipos.length === 0 ? (
-        <div className="text-xs text-ink-mute">
-          No hay equipos registrados.
-        </div>
-      ) : (
-        <>
-          <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
-            {equiposPaginados.map((eq) => {
-              const selected = form.equipos.includes(eq.id);
-
-              return (
-                <button
-                  type="button"
-                  key={eq.id}
-                  onClick={() => toggleEquipo(eq.id)}
-                  className={`
-                    relative rounded-xl border p-3 transition
-                    flex flex-col items-center justify-center gap-2
-                    hover:border-cyan-glow/60
-                    ${
-                      selected
-                        ? "border-cyan-glow bg-cyan-glow/10"
-                        : "border-line bg-bg-elevated/60"
-                    }
-                  `}
-                >
-                  <div className="w-14 h-14 rounded-full overflow-hidden bg-bg flex items-center justify-center border border-line">
-
-                    {eq.img_logo_eq ? (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img
-                        src={`http://localhost:1337${eq.img_logo_eq.url}`}
-                        alt={eq.nombre_equipo}
-                        className="w-full h-full object-cover"
-                      />
-                    ) : (
-                      <img
-                        src="/images/default-team.png"
-                        alt="Equipo"
-                        className="w-8 h-8 opacity-60"
-                      />
-                    )}
-                  </div>
-
-                  <span className="text-xs text-center font-medium">
-                    {eq.nombre_equipo}
-                  </span>
-
-                  {selected && (
-                    <div className="absolute top-2 right-2 w-2 h-2 rounded-full bg-cyan-glow" />
-                  )}
-                </button>
-              );
-            })}
-          </div>
-
-          {totalPaginas > 1 && (
-            <div className="flex items-center justify-between mt-4">
-              <button
-                type="button"
-                disabled={equiposPage === 0}
-                onClick={() =>
-                  setEquiposPage((p) => Math.max(p - 1, 0))
-                }
-                className="btn-secondary disabled:opacity-40"
-              >
-                Anterior
-              </button>
-
-              <span className="text-xs text-ink-mute">
-                Página {equiposPage + 1} de {totalPaginas}
-              </span>
-
-              <button
-                type="button"
-                disabled={equiposPage >= totalPaginas - 1}
-                onClick={() =>
-                  setEquiposPage((p) =>
-                    Math.min(p + 1, totalPaginas - 1)
-                  )
-                }
-                className="btn-secondary disabled:opacity-40"
-              >
-                Siguiente
-              </button>
-            </div>
-          )}
-        </>
-      )}
-    </div>
-  )}
-  </div>     
-         
-         
-         
-         
-         
-         
-         
-         
-         
           <div>
-          <label className="label">Estado</label>
-          <div className="space-y-2">
-            {ESTADOS.map(es => (
-              <label key={es} className="flex items-center gap-2 px-3 py-2 rounded-lg bg-bg-elevated/60 border border-line cursor-pointer">
-                <input type="radio" name="estado" checked={form.estado === es} onChange={() => setForm({ ...form, estado: es })} className="accent-cyan-glow" />
-                <span className="text-sm">{es}</span>
-              </label>
-            ))}
+            <label className="label">
+              Equipos participantes
+            </label>
+
+            {equipos.length === 0 ? (
+              <div className="text-xs text-ink-mute">
+                No hay equipos registrados.
+              </div>
+            ) : (
+              <>
+                <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
+                  {equiposPaginados.map((eq) => {
+                    const selected = form.equipos.includes(eq.id);
+
+                    return (
+                      <button
+                        type="button"
+                        key={eq.id}
+                        onClick={() => toggleEquipo(eq.id)}
+                        className={`
+                          relative rounded-xl border p-3 transition
+                          flex flex-col items-center justify-center gap-2
+                          hover:border-cyan-glow/60
+                          ${
+                            selected
+                              ? "border-cyan-glow bg-cyan-glow/10"
+                              : "border-line bg-bg-elevated/60"
+                          }
+                        `}
+                      >
+                        <div className="w-14 h-14 rounded-full overflow-hidden bg-bg flex items-center justify-center border border-line">
+
+                          {eq.img_logo_eq ? (
+                            // eslint-disable-next-line @next/next/no-img-element
+                            <img
+                              src={`http://localhost:1337${eq.img_logo_eq.url}`}
+                              alt={eq.nombre_equipo}
+                              className="w-full h-full object-cover"
+                            />
+                          ) : (
+                            <img
+                              src="/images/default-team.png"
+                              alt="Equipo"
+                              className="w-8 h-8 opacity-60"
+                            />
+                          )}
+                        </div>
+
+                        <span className="text-xs text-center font-medium">
+                          {eq.nombre_equipo}
+                        </span>
+
+                        {selected && (
+                          <div className="absolute top-2 right-2 w-2 h-2 rounded-full bg-cyan-glow" />
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {totalPaginas > 1 && (
+                  <div className="flex items-center justify-between mt-4">
+                    <button
+                      type="button"
+                      disabled={equiposPage === 0}
+                      onClick={() =>
+                        setEquiposPage((p) => Math.max(p - 1, 0))
+                      }
+                      className="btn-secondary disabled:opacity-40"
+                    >
+                      Anterior
+                    </button>
+
+                    <span className="text-xs text-ink-mute">
+                      Página {equiposPage + 1} de {totalPaginas}
+                    </span>
+
+                    <button
+                      type="button"
+                      disabled={equiposPage >= totalPaginas - 1}
+                      onClick={() =>
+                        setEquiposPage((p) =>
+                          Math.min(p + 1, totalPaginas - 1)
+                        )
+                      }
+                      className="btn-secondary disabled:opacity-40"
+                    >
+                      Siguiente
+                    </button>
+                  </div>
+                )}
+              </>
+            )}
           </div>
-        </div>
+        )}
+        </div>     
+              
           <button type="submit" className="btn-primary w-full">Crear</button>
         </form>
       </Modal>
