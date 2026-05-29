@@ -10,6 +10,24 @@ export const EquiposService = {
     const { data } = await api.get(`/equipos/${id}?populate=*`);
     return flatten<Equipo>(data);
   },
+  async uploadImage(file: File) {
+
+  const formData = new FormData();
+
+  formData.append("files", file);
+
+  const { data } = await api.post(
+    "/upload",
+    formData,
+    {
+      headers: {
+        "Content-Type": "multipart/form-data",
+      },
+    }
+  );
+
+  return data[0];
+},
   async create(payload: Partial<Equipo>): Promise<Equipo> {
     const { data } = await api.post("/equipos", { data: payload });
     return flatten<Equipo>(data);
