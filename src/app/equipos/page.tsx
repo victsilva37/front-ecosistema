@@ -11,16 +11,60 @@ import { Plus, Shield } from "lucide-react";
 export default function EquiposPage() {
   const [items, setItems] = useState<Equipo[]>([]);
   const [open, setOpen] = useState(false);
-  const [nombre, setNombre] = useState("");
+  const [form, setForm] = useState({
+  nombre_equipo: "",
+  logo: null as File | null,
+});
 
   const load = () => EquiposService.list().then(setItems).catch(console.error);
   useEffect(() => { load(); }, []);
 
   const submit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    await EquiposService.create({ nombre_equipo: nombre });
-    setOpen(false); setNombre(""); load();
-  };
+
+  e.preventDefault();
+
+  try {
+
+    let logoId = null;
+
+    // SUBIR LOGO
+    if (form.logo) {
+
+      const uploadedLogo = await EquiposService.uploadImage(form.logo);
+      logoId = uploadedLogo.id;
+    }
+
+    // PAYLOAD
+    const payload: any = {
+
+      nombre_equipo: form.nombre_equipo,
+
+    };
+
+    // ASIGNAR LOGO
+    if (logoId) {
+
+      payload.img_logo_eq = logoId;
+    }
+
+    await EquiposService.create(payload);
+
+    setOpen(false);
+
+    setForm({
+      nombre_equipo: "",
+      logo: null,
+    });
+
+    load();
+
+  } catch (error: any) {
+
+    console.error(error.response?.data || error);
+
+    alert("Error al crear equipo");
+  }
+};
 
   return (
     <AppShell>
@@ -33,7 +77,11 @@ export default function EquiposPage() {
             <div className="w-24 h-24 rounded-xl bg-bg-elevated grid place-items-center border border-line overflow-hidden">
               {eq.img_logo_eq
                 ? // eslint-disable-next-line @next/next/no-img-element
-                  <img src={eq.img_logo_eq} alt={eq.nombre_equipo} className="w-full h-full object-contain" />
+                  <img
+                    src={`http://localhost:1337${eq.img_logo_eq.url}`}
+                    alt={eq.nombre_equipo}
+                    className="w-full h-full object-contain"
+                  />
                 : <Shield className="w-10 h-10 text-cyan-glow" />}
             </div>
             <div className="text-sm font-semibold text-ink text-center">{eq.nombre_equipo}</div>
@@ -44,9 +92,41 @@ export default function EquiposPage() {
 
       <Modal open={open} onClose={() => setOpen(false)} title="Nuevo Equipo">
         <form onSubmit={submit} className="space-y-4">
-          <div><label className="label">Nombre del equipo</label>
-            <input className="input" value={nombre} onChange={e => setNombre(e.target.value)} required /></div>
-          <button className="btn-primary w-full">Crear</button>
+            <div>
+              <label className="label">Logo del equipo</label>
+
+              <input
+                type="file"
+                accept="image/*"
+                className="input"
+                onChange={(e) =>
+                  setForm({
+                    ...form,
+                    logo: e.target.files?.[0] || null
+                  })
+                }
+              />
+            </div>
+
+            <div>
+              <label className="label">Nombre del equipo</label>
+
+              <input
+                className="input"
+                value={form.nombre_equipo}
+                onChange={(e) =>
+                  setForm({
+                    ...form,
+                    nombre_equipo: e.target.value
+                  })
+                }
+                required
+              />
+            </div>
+
+            <button className="btn-primary w-full">
+              Crear
+            </button>
         </form>
       </Modal>
     </AppShell>
