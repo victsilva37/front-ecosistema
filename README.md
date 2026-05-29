@@ -68,3 +68,25 @@
 - `app/eventos/page.tsx`
 
 ---
+
+## 29-05-2026
+
+### task/front-05-asignacion-equipos-eventos
+
+- Implementación visual de asignación de equipos en eventos competitivos.
+- Render dinámico de equipos mediante cards seleccionables.
+- Preparación de lógica condicional según tipo de evento.
+- Implementación de paginación visual para evitar expansión excesiva del modal.
+- Integración de logos de equipos desde Media Library.
+- Fallback visual para equipos sin imagen asignada.
+
+#### Archivos modificados
+
+- `app/eventos/page.tsx`
+  - Nuevo selector visual de equipos.
+  - Lógica de selección/deselección de equipos.
+  - Grid dinámico de equipos participantes.
+  - Paginación visual de equipos.
+  - Integración de logos mediante URL de Strapi.
+
+---
