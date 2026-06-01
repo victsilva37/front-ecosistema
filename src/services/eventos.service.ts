@@ -10,9 +10,11 @@ export const EventosService = {
     return flatten<Evento[]>(data);
   },
 
-  async get(id: number | string): Promise<Evento> {
+  async get(documentId: string): Promise<Evento> {
 
-    const { data } = await api.get(`/eventos/${id}?populate=*`);
+    const { data } = await api.get(
+      `/eventos/${documentId}?populate=*`
+    );
 
     return flatten<Evento>(data);
   },
@@ -48,15 +50,15 @@ export const EventosService = {
     return flatten<Evento>(data);
   },
 
-  async update(id: number, payload: Partial<Evento>): Promise<Evento> {
+  async update(documentId: string, payload: Partial<Evento>): Promise<Evento> {
 
-    const { data } = await api.put(`/eventos/${id}`, { data: payload });
+    const { data } = await api.put(`/eventos/${documentId}`, { data: payload });
 
     return flatten<Evento>(data);
   },
 
-  async remove(id: number): Promise<void> {
+  async remove(documentId: string): Promise<void> {
 
-    await api.delete(`/eventos/${id}`);
+    await api.delete(`/eventos/${documentId}`);
   }
 };

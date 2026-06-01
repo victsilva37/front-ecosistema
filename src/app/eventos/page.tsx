@@ -196,7 +196,7 @@ export default function EventosPage() {
        
 
         {items.map(ev => (
-          <Link key={ev.id} href={`/eventos/${ev.id}`}
+          <Link key={ev.id} href={`/eventos/${ev.documentId}`}
             className="card aspect-[3/4] overflow-hidden relative group hover:border-cyan-glow/50 transition">
             {ev.img_banner_ev?.url ? (
               // eslint-disable-next-line @next/next/no-img-element

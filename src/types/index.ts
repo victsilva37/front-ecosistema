@@ -30,6 +30,7 @@ export interface Media {
 
 export interface Evento {
   id: number;
+  documentId: string;
   
   nombre_evento: string;
 
