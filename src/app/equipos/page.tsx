@@ -11,6 +11,7 @@ import { Plus, Shield } from "lucide-react";
 export default function EquiposPage() {
   const [items, setItems] = useState<Equipo[]>([]);
   const [open, setOpen] = useState(false);
+  const [editingTeam, setEditingTeam] = useState<Equipo | null>(null);
   const [form, setForm] = useState({
   nombre_equipo: "",
   logo: null as File | null,
@@ -25,31 +26,39 @@ export default function EquiposPage() {
 
   try {
 
-    let logoId = null;
+    let logoId = editingTeam?.img_logo_eq?.id || null;
 
-    // SUBIR LOGO
     if (form.logo) {
 
-      const uploadedLogo = await EquiposService.uploadImage(form.logo);
+      const uploadedLogo =
+        await EquiposService.uploadImage(form.logo);
+
       logoId = uploadedLogo.id;
     }
 
-    // PAYLOAD
     const payload: any = {
-
       nombre_equipo: form.nombre_equipo,
-
     };
 
-    // ASIGNAR LOGO
     if (logoId) {
-
       payload.img_logo_eq = logoId;
     }
 
-    await EquiposService.create(payload);
+    if (editingTeam) {
+
+     await EquiposService.update(
+      editingTeam.documentId,
+      payload
+    );
+
+    } else {
+
+      await EquiposService.create(payload);
+    }
 
     setOpen(false);
+
+    setEditingTeam(null);
 
     setForm({
       nombre_equipo: "",
@@ -58,11 +67,11 @@ export default function EquiposPage() {
 
     load();
 
-  } catch (error: any) {
+  } catch (error) {
 
-    console.error(error.response?.data || error);
+    console.error(error);
 
-    alert("Error al crear equipo");
+    alert("Error al guardar equipo");
   }
 };
 
@@ -73,7 +82,10 @@ export default function EquiposPage() {
       />
       <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-4">
         {items.map(eq => (
-          <Link key={eq.id} href={`/equipos/${eq.id}`} className="card p-4 flex flex-col items-center gap-3 hover:border-cyan-glow/50 transition">
+          <div
+            key={eq.id}
+            className="card p-4 flex flex-col items-center gap-3"
+          >
             <div className="w-24 h-24 rounded-xl bg-bg-elevated grid place-items-center border border-line overflow-hidden">
               {eq.img_logo_eq
                 ? // eslint-disable-next-line @next/next/no-img-element
@@ -85,15 +97,70 @@ export default function EquiposPage() {
                 : <Shield className="w-10 h-10 text-cyan-glow" />}
             </div>
             <div className="text-sm font-semibold text-ink text-center">{eq.nombre_equipo}</div>
-          </Link>
+
+            <div className="flex gap-2 mt-2">
+
+              <button
+                type="button"
+                onClick={() => {
+                  setEditingTeam(eq);
+                  setForm({
+                    nombre_equipo: eq.nombre_equipo,
+                    logo: null,
+                  });
+                  setOpen(true);
+                }}
+                className="btn-secondary text-xs"
+              >
+                Editar
+              </button>
+
+              <button
+                type="button"
+                onClick={async () => {
+                  const confirmDelete = confirm(
+                    `¿Eliminar equipo "${eq.nombre_equipo}"?`
+                  );
+                  if (!confirmDelete) return;
+                  try {
+                    await EquiposService.remove(eq.documentId);
+                    load();
+                  } catch (error) {
+                    console.error(error);
+                    alert("Error al eliminar equipo");
+                  }
+                }}
+                className="btn-danger text-xs"
+              >
+                Eliminar
+              </button>
+            </div>
+          </div>
         ))}
         {items.length === 0 && <div className="col-span-full card p-10 text-center text-ink-mute">Aún no hay equipos.</div>}
       </div>
 
-      <Modal open={open} onClose={() => setOpen(false)} title="Nuevo Equipo">
+      <Modal open={open} onClose={() => {
+        setOpen(false);
+        setEditingTeam(null);
+        setForm({
+          nombre_equipo: "",
+          logo: null,
+        });
+    }} title={editingTeam ? "Editar Equipo" : "Nuevo Equipo"}>
         <form onSubmit={submit} className="space-y-4">
             <div>
               <label className="label">Logo del equipo</label>
+
+              {editingTeam?.img_logo_eq && (
+                <div className="flex justify-center">
+                  <img
+                    src={`http://localhost:1337${editingTeam.img_logo_eq.url}`}
+                    alt={editingTeam.nombre_equipo}
+                    className="w-24 h-24 object-contain rounded-xl border border-line"
+                  />
+                </div>
+              )}
 
               <input
                 type="file"
@@ -125,8 +192,8 @@ export default function EquiposPage() {
             </div>
 
             <button className="btn-primary w-full">
-              Crear
-            </button>
+            {editingTeam ? "Guardar cambios" : "Crear"}
+          </button>
         </form>
       </Modal>
     </AppShell>
