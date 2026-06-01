@@ -13,7 +13,117 @@ export default function TemporadasPage() {
   const [open, setOpen] = useState(false);
   const [form, setForm] = useState({ nombre_temp: "", fecha_inicio_temp: "", fecha_termino_temp: "" });
 
-  const load = () => TemporadasService.list().then(setItems).catch(console.error);
+  const calcularEstadoEvento = (
+    fechaInicio: string,
+    fechaTermino: string
+  ) => {
+
+    const hoy = new Date();
+
+    const inicio = new Date(fechaInicio);
+
+    const termino = new Date(fechaTermino);
+
+    hoy.setHours(0, 0, 0, 0);
+    inicio.setHours(0, 0, 0, 0);
+    termino.setHours(0, 0, 0, 0);
+
+    if (hoy < inicio) {
+      return 0;
+    }
+
+    if (hoy > termino) {
+      return 100;
+    }
+
+    return 50;
+  };
+
+    const calcularPorcentajeTemporada = (temp: Temporada) => {
+
+    const hoy = new Date();
+
+    const inicio = new Date(temp.fecha_inicio_temp);
+
+    const termino = new Date(temp.fecha_termino_temp);
+
+    hoy.setHours(0, 0, 0, 0);
+    inicio.setHours(0, 0, 0, 0);
+    termino.setHours(0, 0, 0, 0);
+
+    let avanceTemporal = 0;
+
+    if (hoy <= inicio) {
+
+      avanceTemporal = 0;
+
+    } else if (hoy >= termino) {
+
+      avanceTemporal = 100;
+
+    } else {
+
+      const tiempoTotal =
+        termino.getTime() - inicio.getTime();
+
+      const tiempoTranscurrido =
+        hoy.getTime() - inicio.getTime();
+
+      avanceTemporal =
+        (tiempoTranscurrido / tiempoTotal) * 100;
+    }
+
+    const eventos = temp.eventos || [];
+
+    // Excepción MVP:
+    // si no hay eventos, usar solamente el avance temporal.
+
+    if (eventos.length === 0) {
+      return 0;
+    }
+
+    const avanceEventos =
+      eventos.reduce(
+        (acc, ev) =>
+          acc +
+          calcularEstadoEvento(
+            ev.fecha_inicio_ev,
+            ev.fecha_termino_ev
+          ),
+        0
+      ) / eventos.length;
+
+    return (
+      avanceTemporal +
+      avanceEventos
+    ) / 2;
+  };
+
+  const load = async () => {
+
+    try {
+
+      const data =
+        await TemporadasService.list();
+
+      const temporadasCalculadas =
+        data.map((temp) => ({
+          ...temp,
+          porc_avance:
+            calcularPorcentajeTemporada(temp),
+        }));
+
+      setItems(
+        temporadasCalculadas
+      );
+
+    } catch (error) {
+
+      console.error(error);
+
+    }
+  };
+
   useEffect(() => { load(); }, []);
 
   const submit = async (e: React.FormEvent) => {
