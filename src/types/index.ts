@@ -30,6 +30,7 @@ export interface Media {
 
 export interface Evento {
   id: number;
+  
   nombre_evento: string;
 
   img_logo_ev?: Media;
@@ -46,6 +47,7 @@ export interface Evento {
 }
 export interface Equipo {
   id: number;
+  documentId: string;
   nombre_equipo: string;
 
   img_logo_eq?: Media | null;
