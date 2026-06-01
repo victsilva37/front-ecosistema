@@ -166,7 +166,26 @@ export default function TemporadasPage() {
       />
       <div className="grid gap-4">
         {items.map(t => {
+          
           const eventos = t.eventos || [];
+          const hoy = new Date();
+
+          const preparacion = eventos.filter((ev) => {
+            const inicio = new Date(ev.fecha_inicio_ev);
+
+            return hoy < inicio;
+          }).length;
+
+          const finalizados = eventos.filter((ev) => {
+            const termino = new Date(ev.fecha_termino_ev);
+
+            return hoy > termino;
+          }).length;
+
+          const progreso =
+            eventos.length -
+            preparacion -
+            finalizados;
           return (
             <Link key={t.id} href={`/eventos?temporada=${t.id}`} className="card p-6 flex items-center gap-8 hover:border-cyan-glow/40 transition">
               <div className="font-display text-5xl font-bold text-cyan-glow w-24">{Math.round(t.porc_avance ?? 0)}%</div>
@@ -176,8 +195,31 @@ export default function TemporadasPage() {
                   Desde el {new Date(t.fecha_inicio_temp).toLocaleDateString("es-CL")} hasta {new Date(t.fecha_termino_temp).toLocaleDateString("es-CL")}
                 </div>
               </div>
-              <div className="text-sm text-ink-dim space-y-1 text-right">
-                <div>Eventos activos: <span className="text-ink font-semibold">{eventos.length}</span></div>
+              <div className="flex flex-col items-end gap-2">
+
+                <div className="text-sm text-ink-dim">
+                  Total de Eventos:
+                  <span className="text-ink font-semibold ml-1">
+                    {eventos.length}
+                  </span>
+                </div>
+
+                <div className="flex flex-wrap justify-end gap-2">
+
+                  <span className="px-3 py-1 rounded-full text-xs font-medium bg-yellow-500/15 text-yellow-400 border border-yellow-500/30">
+                    Preparación: {preparacion}
+                  </span>
+
+                  <span className="px-3 py-1 rounded-full text-xs font-medium bg-green-500/15 text-green-400 border border-green-500/30">
+                    En progreso: {progreso}
+                  </span>
+
+                  <span className="px-3 py-1 rounded-full text-xs font-medium bg-red-500/15 text-red-400 border border-red-500/30">
+                    Finalizados: {finalizados}
+                  </span>
+
+                </div>
+
               </div>
             </Link>
           );
