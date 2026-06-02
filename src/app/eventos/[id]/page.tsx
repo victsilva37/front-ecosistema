@@ -88,6 +88,17 @@ export default function EventoDetalle() {
   };
 
   const saveChanges = async () => {
+
+    const fechaInicio = new Date(form.fecha_inicio_ev);
+    const fechaTermino = new Date(form.fecha_termino_ev);
+
+    if (fechaTermino < fechaInicio) {
+      alert(
+        "La fecha de término no puede ser menor a la fecha de inicio."
+      );
+      return;
+    }
+    
     try {
 
       let logoId = ev?.img_logo_ev?.id;

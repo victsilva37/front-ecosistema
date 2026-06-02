@@ -82,6 +82,16 @@ export default function EventosPage() {
 
     e.preventDefault();
 
+    const fechaInicio = new Date(form.fecha_inicio_ev);
+    const fechaTermino = new Date(form.fecha_termino_ev);
+
+    if (fechaTermino < fechaInicio) {
+      alert(
+        "La fecha de término no puede ser menor a la fecha de inicio."
+      );
+      return;
+    }
+
     try {
 
       let logoId = null;
@@ -234,6 +244,7 @@ export default function EventosPage() {
                 type="file"
                 accept="image/*"
                 className="input"
+                required
                 onChange={(e) =>
                   setForm({
                     ...form,
@@ -249,6 +260,7 @@ export default function EventosPage() {
             <input
               type="file"
               accept="image/*"
+              required
               className="input"
               onChange={(e) =>
                 setForm({
