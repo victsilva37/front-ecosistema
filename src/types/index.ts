@@ -40,6 +40,10 @@ export interface Evento {
   fecha_inicio_ev: string;
   fecha_termino_ev: string;
 
+  createdAt?: string;
+  updatedAt?: string;
+  publishedAt?: string;
+
   temporada?: Temporada;
   tipo_evento?: TipoEvento;
   estado_evento?: EstadoEvento;
