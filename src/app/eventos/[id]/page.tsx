@@ -415,12 +415,6 @@ export default function EventoDetalle() {
                 Guardar cambios
               </button>
 
-              <button
-                onClick={() => setEditing(false)}
-                className="btn-secondary"
-              >
-                Cancelar
-              </button>
             </>
           )}
 
