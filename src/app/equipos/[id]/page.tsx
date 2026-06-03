@@ -12,7 +12,7 @@ export default function EquipoDetalle() {
   const router = useRouter();
   const [eq, setEq] = useState<Equipo | null>(null);
 
-  useEffect(() => { EquiposService.get(id).then(setEq).catch(console.error); }, [id]);
+  useEffect(() => { EquiposService.list().then(equipos => setEq(equipos.find(e => e.documentId === id) || null)).catch(console.error); }, [id]);
   if (!eq) return <AppShell><div className="text-ink-dim">Cargando…</div></AppShell>;
 
   return (
@@ -22,7 +22,7 @@ export default function EquipoDetalle() {
         <div className="w-24 h-24 rounded-xl bg-bg-elevated grid place-items-center border border-line overflow-hidden">
           {eq.img_logo_eq
             ? // eslint-disable-next-line @next/next/no-img-element
-              <img src={eq.img_logo_eq} alt="" className="w-full h-full object-contain" />
+              <img src={eq.img_logo_eq.url} alt="" className="w-full h-full object-contain" />
             : <Shield className="w-12 h-12 text-cyan-glow" />}
         </div>
         <div className="flex-1 bg-bg-elevated border border-line rounded-xl px-6 py-5">
@@ -32,7 +32,7 @@ export default function EquipoDetalle() {
       <div className="card p-12 text-center text-ink-mute mb-6">Coming soon…</div>
       <div className="grid grid-cols-2 gap-4">
         <button className="btn-ghost">Editar equipo</button>
-        <button onClick={async () => { if (confirm("¿Eliminar equipo?")) { await EquiposService.remove(eq.id); router.replace("/equipos"); } }} className="btn-danger">Eliminar equipo</button>
+        <button onClick={async () => { if (confirm("¿Eliminar equipo?")) { await EquiposService.remove(eq.documentId); router.replace("/equipos"); } }} className="btn-danger">Eliminar equipo</button>
       </div>
     </AppShell>
   );

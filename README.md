@@ -1,70 +1,76 @@
-# Ecosistema Temporada — Frontend v1.0.0
+# CHANGELOG - develop
 
-Frontend administrativo (Next.js 14 App Router + TypeScript + Tailwind CSS) para el sistema **Ecosistema Temporada v1.0.0**. Diseñado para integrarse con un backend **Strapi** vía API REST con autenticación **JWT**.
+---
 
-## Stack
-- Next.js 14 (App Router)
-- TypeScript 5
-- Tailwind CSS 3
-- Axios (cliente HTTP con interceptor JWT)
-- Lucide React (iconos)
+## 27-05-2026
 
-## Requisitos
-- Node.js >= 18.18
-- npm >= 9
+### bug/front-01-fecha-termino-temp
+- Validación de fechas en temporadas.
+- Archivos:
+  - `app/temporadas/page.tsx`
 
-## Instalación
-```bash
-npm install
-cp .env.example .env.local   # ya viene creado
-npm run dev
-```
-La app corre en `http://localhost:3000`.
+### bug/front-02-ver-eventos-temp
+- Redirección y filtrado de eventos por temporada.
+- Archivos:
+  - `app/temporadas/page.tsx`
+  - `app/eventos/page.tsx`
 
-## Variables de entorno
-| Variable | Descripción | Default |
-|---|---|---|
-| `NEXT_PUBLIC_API_URL` | URL base de la API REST de Strapi | `http://localhost:1337/api` |
+---
 
-## Estructura
+## 28-05-2026
 
-```
-src/
-  app/                 # App Router (login, dashboard, temporadas, eventos, equipos)
-  components/          # UI compartida (Sidebar, Card, Button, Modal, etc.)
-  context/             # AuthContext (JWT, user, logout)
-  hooks/               # useAuth, useApi
-  lib/                 # axios instance + helpers
-  services/            # auth, temporadas, eventos, equipos (CRUD Strapi)
-  types/               # Tipos del MER (Temporada, Evento, Equipo, ...)
-```
+### task/front-03-images-eventos
+- Subida de Logo y Banner mediante Media Library.
+- Visualización dinámica de banners.
+- Soporte de archivos en creación de eventos.
+- Archivos:
+  - `app/eventos/page.tsx`
+  - `services/eventos.service.ts`
+  - `types/index.ts`
+  - `lib/api.ts`
 
-## Módulos incluidos (MVP)
-- **Login** (`/login`) — POST `/auth/local` (Strapi) → JWT en `localStorage`.
-- **Dashboard** (`/dashboard`) — resumen de temporada vigente + eventos.
-- **Temporadas** (`/temporadas`) — listado, crear, detalle.
-- **Eventos** (`/eventos`) — listado tipo grid, crear, detalle, editar/eliminar.
-- **Equipos** (`/equipos`) — listado, crear, detalle, editar/eliminar.
+### task/front-04-select-tipo-evento
+- Reemplazo de radio buttons por selector.
+- Opción Personal deshabilitada para futuras versiones.
+- Archivos:
+  - `app/eventos/page.tsx`
 
-## Integración con Strapi
-El cliente axios (`src/lib/api.ts`) añade automáticamente el header `Authorization: Bearer <jwt>`. Los servicios consumen endpoints Strapi estándar:
+---
 
-- `POST /auth/local` — login
-- `GET /users/me` — usuario actual
-- `GET|POST|PUT|DELETE /temporadas`
-- `GET|POST|PUT|DELETE /eventos?populate=*`
-- `GET|POST|PUT|DELETE /equipos`
+## 29-05-2026
 
-Ajusta los nombres de colección si en tu Strapi difieren.
+### task/front-05-asignacion-equipos-eventos
+- Selector visual de equipos participantes.
+- Integración de logos desde Strapi.
+- Paginación de equipos en modal.
+- Archivos:
+  - `app/eventos/page.tsx`
 
-## Diseño
-Dark mode con base `#05070f`, azul eléctrico `#0a5eff` y celeste tecnológico `#22e6ff`. Tipografía Space Grotesk (display) + Inter (texto). Estética profesional, minimalista, con acentos glow y grid sutil.
+### task/front-07-logo-equipo
+- Subida de logos para equipos.
+- Integración con Media Library.
+- Visualización dinámica y fallback visual.
+- Archivos:
+  - `app/equipos/page.tsx`
+  - `services/equipos.service.ts`
 
-## Roadmap (issues sugeridos)
-- [ ] Filtros y búsqueda en listados
-- [ ] Paginación server-side
-- [ ] Upload de imágenes (logo equipo, banner evento) a Strapi Media Library
-- [ ] Gestión de roles (Rol_Usuario)
-- [ ] Estados/Tipos de evento como catálogos editables
-- [ ] Refresh token / expiración JWT
-- [ ] Tests (Vitest + Testing Library)
+---
+
+## 01-06-2026
+
+### task/front-08-estados-eventos-automaticos
+- Cálculo automático de estado según fechas.
+- Eliminación de selección manual de estado.
+- Visualización de estado en cards de eventos.
+- Archivos:
+  - `app/eventos/page.tsx`
+
+### task/front-09-editar-eliminar-equipos
+- Edición de equipos mediante modal reutilizable.
+- Actualización de nombre y logo.
+- Eliminación con confirmación previa.
+- Archivos:
+  - `app/equipos/page.tsx`
+  - `services/equipos.service.ts`
+
+---
