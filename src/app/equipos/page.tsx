@@ -90,7 +90,7 @@ export default function EquiposPage() {
               {eq.img_logo_eq
                 ? // eslint-disable-next-line @next/next/no-img-element
                   <img
-                    src={`http://localhost:1337${eq.img_logo_eq.url}`}
+                    src={`${eq.img_logo_eq.url}`}
                     alt={eq.nombre_equipo}
                     className="w-full h-full object-contain"
                   />
@@ -155,7 +155,7 @@ export default function EquiposPage() {
               {editingTeam?.img_logo_eq && (
                 <div className="flex justify-center">
                   <img
-                    src={`http://localhost:1337${editingTeam.img_logo_eq.url}`}
+                    src={`${editingTeam.img_logo_eq.url}`}
                     alt={editingTeam.nombre_equipo}
                     className="w-24 h-24 object-contain rounded-xl border border-line"
                   />
