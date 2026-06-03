@@ -23,39 +23,23 @@ export interface EstadoEvento { id: number; nombre_estado_ev: string; }
 
 export type EstadoEventoNombre = "Preparación" | "En Progreso" | "Finalizado";
 
-export interface Media {
-  id: number;
-  url: string;
-}
-
 export interface Evento {
   id: number;
-  documentId: string;
-  
   nombre_evento: string;
-
-  img_logo_ev?: Media;
-  img_banner_ev?: Media;
-
+  img_logo_ev?: string | null;
+  img_banner?: string | null;
   fecha_inicio_ev: string;
   fecha_termino_ev: string;
-
-  createdAt?: string;
-  updatedAt?: string;
-  publishedAt?: string;
-
   temporada?: Temporada;
   tipo_evento?: TipoEvento;
   estado_evento?: EstadoEvento;
-
   equipos?: Equipo[];
 }
+
 export interface Equipo {
   id: number;
-  documentId: string;
   nombre_equipo: string;
-
-  img_logo_eq?: Media | null;
+  img_logo_eq?: string | null;
 }
 
 export interface LoginPayload { identifier: string; password: string; }
