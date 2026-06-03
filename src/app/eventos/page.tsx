@@ -1,3 +1,5 @@
+export const dynamic = "force-dynamic";
+
 "use client";
 import { useEffect, useState } from "react";
 import Link from "next/link";
@@ -10,6 +12,7 @@ import { EquiposService } from "@/services/equipos.service";
 import { TemporadasService } from "@/services/temporadas.service";
 import type { Evento, Equipo, Temporada } from "@/types";
 import { Plus } from "lucide-react";
+
 
 
 const TIPOS = ["Competitivo", "Personal (Coming soon..)"];
