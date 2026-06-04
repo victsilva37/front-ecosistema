@@ -1,4 +1,5 @@
 "use client";
+export const dynamic = "force-dynamic";
 import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { AppShell } from "@/components/AppShell";
@@ -160,7 +161,7 @@ export default function EventoDetalle() {
               <img
                 src={
                   previewBanner ||
-                  `http://localhost:1337${ev.img_banner_ev.url}`
+                  `${ev.img_banner_ev.url}`
                 }
                 alt={ev.nombre_evento}
                 className="absolute inset-0 w-full h-full object-cover"
@@ -235,7 +236,7 @@ export default function EventoDetalle() {
                     <img
                       src={
                         previewLogo ||
-                        `http://localhost:1337${ev.img_logo_ev?.url}`
+                        `${ev.img_logo_ev?.url}`
                       }
                       alt={ev.nombre_evento}
                       className="w-full h-full object-contain"

@@ -1,4 +1,5 @@
 "use client";
+export const dynamic = "force-dynamic";
 import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { AppShell } from "@/components/AppShell";
@@ -22,7 +23,7 @@ export default function EquipoDetalle() {
         <div className="w-24 h-24 rounded-xl bg-bg-elevated grid place-items-center border border-line overflow-hidden">
           {eq.img_logo_eq
             ? // eslint-disable-next-line @next/next/no-img-element
-              <img src={eq.img_logo_eq} alt="" className="w-full h-full object-contain" />
+              <img src={eq.img_logo_eq.url} alt="" className="w-full h-full object-contain" />
             : <Shield className="w-12 h-12 text-cyan-glow" />}
         </div>
         <div className="flex-1 bg-bg-elevated border border-line rounded-xl px-6 py-5">
