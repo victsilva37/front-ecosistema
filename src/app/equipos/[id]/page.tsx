@@ -13,7 +13,15 @@ export default function EquipoDetalle() {
   const router = useRouter();
   const [eq, setEq] = useState<Equipo | null>(null);
 
-  useEffect(() => { EquiposService.get(id).then(setEq).catch(console.error); }, [id]);
+  useEffect(() => {
+    if (!id) return;
+    EquiposService.list()
+      .then((list) => {
+        const found = Array.isArray(list) ? list.find((e) => String(e.documentId) === String(id)) ?? null : null;
+        setEq(found);
+      })
+      .catch(console.error);
+  }, [id]);
   if (!eq) return <AppShell><div className="text-ink-dim">Cargando…</div></AppShell>;
 
   return (
@@ -33,7 +41,7 @@ export default function EquipoDetalle() {
       <div className="card p-12 text-center text-ink-mute mb-6">Coming soon…</div>
       <div className="grid grid-cols-2 gap-4">
         <button className="btn-ghost">Editar equipo</button>
-        <button onClick={async () => { if (confirm("¿Eliminar equipo?")) { await EquiposService.remove(eq.id); router.replace("/equipos"); } }} className="btn-danger">Eliminar equipo</button>
+        <button onClick={async () => { if (confirm("¿Eliminar equipo?")) { await EquiposService.remove(eq.documentId); router.replace("/equipos"); } }} className="btn-danger">Eliminar equipo</button>
       </div>
     </AppShell>
   );
