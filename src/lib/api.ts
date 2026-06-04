@@ -1,6 +1,6 @@
 import axios from "axios";
 
-const baseURL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:1337/api";
+const baseURL = process.env.NEXT_PUBLIC_API_URL +"/api" || "http://localhost:1337/api";
 
 export const api = axios.create({
   baseURL,

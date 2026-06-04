@@ -1,4 +1,5 @@
 "use client";
+export const dynamic = "force-dynamic";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
@@ -211,7 +212,7 @@ export default function EventosPage() {
             {ev.img_banner_ev?.url ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img
-                src={`http://localhost:1337${ev.img_banner_ev.url}`}
+                src={`${ev.img_banner_ev.url}`}
                 alt={ev.nombre_evento}
                 className="absolute inset-0 w-full h-full object-cover opacity-80 group-hover:opacity-100 transition"
               />
