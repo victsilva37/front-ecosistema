@@ -12,10 +12,21 @@ import { TemporadasService } from "@/services/temporadas.service";
 import type { Evento, Equipo, Temporada } from "@/types";
 import { Plus } from "lucide-react";
 
+import { Suspense } from "react";
+
+export default function EventosPage() {
+  return (
+    <Suspense fallback={<div>Cargando...</div>}>
+      <EventosPageContent />
+    </Suspense>
+  );
+}
+
+
 
 const TIPOS = ["Competitivo", "Personal (Coming soon..)"];
 
-export default function EventosPage() {
+function EventosPageContent() {
 
   const searchParams = useSearchParams();
   const temporadaId = searchParams.get("temporada");
