@@ -223,7 +223,7 @@ function EventosPageContent() {
             {ev.img_banner_ev?.url ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img
-                src={`${ev.img_banner_ev.url}`}
+                src={`${ev.img_banner_ev.url}`} //http://localhost:1337 es la URL base de Strapi, ajustar si es diferente
                 alt={ev.nombre_evento}
                 className="absolute inset-0 w-full h-full object-cover opacity-80 group-hover:opacity-100 transition"
               />
