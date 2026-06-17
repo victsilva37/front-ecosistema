@@ -4,12 +4,16 @@ import { useParams, useRouter } from "next/navigation";
 import { AppShell } from "@/components/AppShell";
 import { PageHeader } from "@/components/PageHeader";
 import { EventosService } from "@/services/eventos.service";
-import type { Evento } from "@/types";
+import type { Evento, Temporada } from "@/types";
+import { TemporadasService } from "@/services/temporadas.service";
 
 export default function EventoDetalle() {
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
   const [ev, setEv] = useState<Evento | null>(null);
+  const [temporadas, setTemporadas] = useState<Temporada[]>([]);
+  const [temporadaSeleccionada, setTemporadaSeleccionada] =
+  useState<string>("");
 
   const [editing, setEditing] = useState(false);
   const [previewLogo, setPreviewLogo] = useState<string | null>(null);
@@ -24,10 +28,66 @@ export default function EventoDetalle() {
   });
 
   useEffect(() => {
-    EventosService.get(id)
-      .then(setEv)
-      .catch(console.error);
-  }, [id]);
+  const load = async () => {
+    try {
+
+      const evento =
+        await EventosService.get(id);
+
+      setEv(evento);
+
+      const temps =
+        await TemporadasService.list();
+
+      const asociadas =
+        temps
+          .filter((t) =>
+            t.eventos?.some(
+              (e) => e.id === evento.id
+            )
+          )
+          .sort(
+            (a, b) =>
+              new Date(b.fecha_inicio_temp).getTime() -
+              new Date(a.fecha_inicio_temp).getTime()
+          );
+
+      setTemporadas(asociadas);
+
+      const hoy = new Date();
+
+      hoy.setHours(0, 0, 0, 0);
+
+      const vigente =
+        asociadas.find((t) => {
+
+          const inicio =
+            new Date(t.fecha_inicio_temp);
+
+          const termino =
+            new Date(t.fecha_termino_temp);
+
+          inicio.setHours(0, 0, 0, 0);
+          termino.setHours(0, 0, 0, 0);
+
+          return (
+            hoy >= inicio &&
+            hoy <= termino
+          );
+        });
+
+      setTemporadaSeleccionada(
+        vigente?.id?.toString() ??
+        asociadas[0]?.id?.toString() ??
+        ""
+      );
+
+    } catch (error) {
+      console.error(error);
+    }
+  };
+  load();
+}, [id]);
 
   useEffect(() => {
     if (ev) {
@@ -148,7 +208,34 @@ export default function EventoDetalle() {
 
   return (
     <AppShell>
-      <PageHeader title={ev.nombre_evento} breadcrumb={<span>Eventos &rsaquo; Información del evento</span>} />
+      <PageHeader
+        title={ev.nombre_evento}
+        breadcrumb={
+          <span>
+            Eventos &rsaquo; Información del evento
+          </span>
+        }
+        actions={
+          <select
+            className="input min-w-[220px]"
+            value={temporadaSeleccionada}
+            onChange={(e) =>
+              setTemporadaSeleccionada(
+                e.target.value
+              )
+            }
+          >
+            {temporadas.map((t) => (
+              <option
+                key={t.id}
+                value={t.id}
+              >
+                {t.nombre_temp}
+              </option>
+            ))}
+          </select>
+        }
+      />
 
       <div className="card overflow-hidden mb-6">
 
