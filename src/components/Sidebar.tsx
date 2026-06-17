@@ -7,7 +7,6 @@ import clsx from "clsx";
 
 const nav = [
   { href: "/dashboard", label: "Panel Principal", icon: LayoutDashboard },
-  { href: "/temporadas", label: "Temporadas", icon: CalendarRange },
   { href: "/equipos", label: "Equipos", icon: Users }
 ];
 
