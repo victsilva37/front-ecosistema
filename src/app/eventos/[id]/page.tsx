@@ -6,6 +6,8 @@ import { PageHeader } from "@/components/PageHeader";
 import { EventosService } from "@/services/eventos.service";
 import type { Evento, Temporada } from "@/types";
 import { TemporadasService } from "@/services/temporadas.service";
+import { Plus } from "lucide-react";
+import { Modal } from "@/components/Modal";
 
 export default function EventoDetalle() {
   const { id } = useParams<{ id: string }>();
@@ -14,6 +16,7 @@ export default function EventoDetalle() {
   const [temporadas, setTemporadas] = useState<Temporada[]>([]);
   const [temporadaSeleccionada, setTemporadaSeleccionada] =
   useState<string>("");
+  const [open, setOpen] = useState(false);
 
   const [editing, setEditing] = useState(false);
   const [previewLogo, setPreviewLogo] = useState<string | null>(null);
@@ -27,6 +30,10 @@ export default function EventoDetalle() {
     banner: null as File | null,
   });
 
+  const [temporadaForm, setTemporadaForm] = useState({
+  nombre_temp: "",
+});
+
   useEffect(() => {
   const load = async () => {
     try {
@@ -37,50 +44,57 @@ export default function EventoDetalle() {
       setEv(evento);
 
       const temps =
-        await TemporadasService.list();
+  await TemporadasService.list();
 
-      const asociadas =
-        temps
-          .filter((t) =>
-            t.eventos?.some(
-              (e) => e.id === evento.id
-            )
-          )
-          .sort(
-            (a, b) =>
-              new Date(b.fecha_inicio_temp).getTime() -
-              new Date(a.fecha_inicio_temp).getTime()
-          );
+  const ordenadas = [...temps].sort(
+    (a, b) => {
 
-      setTemporadas(asociadas);
+      if (!a.fecha_inicio_temp) return 1;
+      if (!b.fecha_inicio_temp) return -1;
 
-      const hoy = new Date();
-
-      hoy.setHours(0, 0, 0, 0);
-
-      const vigente =
-        asociadas.find((t) => {
-
-          const inicio =
-            new Date(t.fecha_inicio_temp);
-
-          const termino =
-            new Date(t.fecha_termino_temp);
-
-          inicio.setHours(0, 0, 0, 0);
-          termino.setHours(0, 0, 0, 0);
-
-          return (
-            hoy >= inicio &&
-            hoy <= termino
-          );
-        });
-
-      setTemporadaSeleccionada(
-        vigente?.id?.toString() ??
-        asociadas[0]?.id?.toString() ??
-        ""
+      return (
+        new Date(b.fecha_inicio_temp).getTime() -
+        new Date(a.fecha_inicio_temp).getTime()
       );
+    }
+  );
+
+  setTemporadas(ordenadas);
+
+  const hoy = new Date();
+
+  hoy.setHours(0, 0, 0, 0);
+
+  const vigente =
+    ordenadas.find((t) => {
+
+      if (
+        !t.fecha_inicio_temp ||
+        !t.fecha_termino_temp
+      ) {
+        return false;
+      }
+
+      const inicio =
+        new Date(t.fecha_inicio_temp);
+
+      const termino =
+        new Date(t.fecha_termino_temp);
+
+      inicio.setHours(0, 0, 0, 0);
+      termino.setHours(0, 0, 0, 0);
+
+      return (
+        hoy >= inicio &&
+        hoy <= termino
+      );
+    });
+
+  setTemporadaSeleccionada(
+    vigente?.id?.toString() ??
+    ordenadas[0]?.id?.toString() ??
+    ""
+  );
 
     } catch (error) {
       console.error(error);
@@ -88,6 +102,57 @@ export default function EventoDetalle() {
   };
   load();
 }, [id]);
+
+const submitTemporada = async (
+  e: React.FormEvent
+) => {
+
+  e.preventDefault();
+
+  try {
+
+    const nuevaTemporada = await TemporadasService.create({
+      nombre_temp:
+        temporadaForm.nombre_temp,
+    });
+
+    const temps =
+      await TemporadasService.list();
+
+    const ordenadas = [...temps].sort(
+      (a, b) => {
+
+        if (!a.fecha_inicio_temp) return 1;
+        if (!b.fecha_inicio_temp) return -1;
+
+        return (
+          new Date(b.fecha_inicio_temp).getTime() -
+          new Date(a.fecha_inicio_temp).getTime()
+        );
+      }
+    );
+
+    setTemporadas(ordenadas);
+
+    setTemporadaSeleccionada(
+      nuevaTemporada.id.toString()
+    );
+
+    setOpen(false);
+
+    setTemporadaForm({
+      nombre_temp: "",
+    });
+
+  } catch (error) {
+
+    console.error(error);
+
+    alert(
+      "Error al crear la temporada"
+    );
+  }
+};
 
   useEffect(() => {
     if (ev) {
@@ -216,26 +281,71 @@ export default function EventoDetalle() {
           </span>
         }
         actions={
-          <select
-            className="input min-w-[220px]"
-            value={temporadaSeleccionada}
-            onChange={(e) =>
-              setTemporadaSeleccionada(
-                e.target.value
-              )
-            }
-          >
-            {temporadas.map((t) => (
-              <option
-                key={t.id}
-                value={t.id}
-              >
-                {t.nombre_temp}
-              </option>
-            ))}
-          </select>
+           <div className="flex items-center gap-2">
+               <select
+                  className="input min-w-[180px]"
+                  value={temporadaSeleccionada}
+                  onChange={(e) =>
+                    setTemporadaSeleccionada(
+                      e.target.value
+                    )
+                  }
+                >
+                {temporadas.map((t) => (
+                  <option
+                    key={t.id}
+                    value={t.id}
+                  >
+                    {t.nombre_temp}
+                  </option>
+                  
+                ))}
+            
+              </select>
+
+              <button onClick={() => setOpen(true)} className="btn-primary whitespace-nowrap min-w-[200px]"><Plus className="w-4 h-4" />Nueva Temporada</button>
+           </div>
+         
         }
       />
+
+      <Modal
+        open={open}
+        onClose={() => setOpen(false)}
+        title="Nueva Temporada"
+      >
+        <form
+          onSubmit={submitTemporada}
+          className="space-y-4"
+        >
+          <div>
+
+            <label className="label">
+              Nombre de la temporada
+            </label>
+
+            <input
+              className="input"
+              value={temporadaForm.nombre_temp}
+              onChange={(e) =>
+                setTemporadaForm({
+                  nombre_temp: e.target.value,
+                })
+              }
+              required
+            />
+
+          </div>
+
+          <button
+            type="submit"
+            className="btn-primary w-full"
+          >
+            Crear
+          </button>
+
+        </form>
+      </Modal>
 
       <div className="card overflow-hidden mb-6">
 

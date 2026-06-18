@@ -284,16 +284,11 @@ function EventosPageContent() {
           </div>
           <div><label className="label">Nombre del evento</label>
             <input className="input" value={form.nombre_evento} onChange={e => setForm({ ...form, nombre_evento: e.target.value })} required /></div>
-          <div className="grid grid-cols-2 gap-3">
-            <div><label className="label">Fecha inicio</label>
-              <input type="date" className="input" value={form.fecha_inicio_ev} onChange={e => setForm({ ...form, fecha_inicio_ev: e.target.value })} required /></div>
-            <div><label className="label">Fecha término</label>
-              <input type="date" className="input" value={form.fecha_termino_ev} onChange={e => setForm({ ...form, fecha_termino_ev: e.target.value })} required /></div>
-          </div>
+        
           
           
     
-          <div><label className="label">Tipo de evento</label>
+          {/* <div><label className="label">Tipo de evento</label>
 
             <select
               className="input"
@@ -413,7 +408,7 @@ function EventosPageContent() {
             )}
           </div>
         )}
-        </div>     
+        </div>      */}
               
           <button type="submit" className="btn-primary w-full">Crear</button>
         </form>
