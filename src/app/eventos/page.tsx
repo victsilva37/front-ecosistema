@@ -233,12 +233,6 @@ function EventosPageContent() {
             <div className="absolute inset-0 bg-gradient-to-t from-bg via-bg/40 to-transparent" />
             <div className="absolute bottom-0 left-0 right-0 p-4">
               <div className="font-display font-bold text-lg text-white drop-shadow">{ev.nombre_evento}</div>
-              <div className="text-xs text-cyan-soft mt-1">
-                {getEstadoEvento(
-                  ev.fecha_inicio_ev,
-                  ev.fecha_termino_ev
-                )}
-              </div>
             </div>
           </Link>
         ))}

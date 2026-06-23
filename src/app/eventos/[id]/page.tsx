@@ -4,10 +4,11 @@ import { useParams, useRouter } from "next/navigation";
 import { AppShell } from "@/components/AppShell";
 import { PageHeader } from "@/components/PageHeader";
 import { EventosService } from "@/services/eventos.service";
-import type { Evento, Temporada } from "@/types";
+import type { Evento, EventoEdicion, Temporada } from "@/types";
 import { TemporadasService } from "@/services/temporadas.service";
-import { Plus } from "lucide-react";
-import { Modal } from "@/components/Modal";
+import { EventoEdicionService } from "@/services/evento-edicion.service";
+import { useRef } from "react";
+import { Edit3Icon } from "lucide-react";
 
 export default function EventoDetalle() {
   const { id } = useParams<{ id: string }>();
@@ -16,23 +17,50 @@ export default function EventoDetalle() {
   const [temporadas, setTemporadas] = useState<Temporada[]>([]);
   const [temporadaSeleccionada, setTemporadaSeleccionada] =
   useState<string>("");
+  const [edicion, setEdicion] = useState<EventoEdicion | null>(null);
+  const saveLock = useRef(false);
+  const loadLock = useRef(false);
   const [open, setOpen] = useState(false);
 
   const [editing, setEditing] = useState(false);
   const [previewLogo, setPreviewLogo] = useState<string | null>(null);
   const [previewBanner, setPreviewBanner] = useState<string | null>(null);
 
-  const [form, setForm] = useState({
-    nombre_evento: "",
-    fecha_inicio_ev: "",
-    fecha_termino_ev: "",
-    logo: null as File | null,
-    banner: null as File | null,
-  });
+ const [form, setForm] = useState({
+  nombre_evento: "",
+  fecha_inicio: "",
+  fecha_termino: "",
+  logo: null as File | null,
+  banner: null as File | null,
+});
 
   const [temporadaForm, setTemporadaForm] = useState({
   nombre_temp: "",
 });
+
+
+const loadEdicion = async () => {
+  if (!ev || !temporadaSeleccionada) return;
+
+  const data =
+    await EventoEdicionService.getByEventoAndTemporada(
+      ev.documentId,
+      temporadaSeleccionada
+    );
+
+  setEdicion(data || null);
+
+  setForm((prev) => ({
+    ...prev,
+    fecha_inicio: data?.fecha_inicio ?? "",
+    fecha_termino: data?.fecha_termino ?? "",
+  }));
+};
+useEffect(() => {
+
+
+  loadEdicion();
+}, [ev, temporadaSeleccionada]);
 
   useEffect(() => {
   const load = async () => {
@@ -91,10 +119,10 @@ export default function EventoDetalle() {
     });
 
   setTemporadaSeleccionada(
-    vigente?.id?.toString() ??
-    ordenadas[0]?.id?.toString() ??
-    ""
-  );
+  vigente?.documentId ??
+  ordenadas[0]?.documentId ??
+  ""
+);
 
     } catch (error) {
       console.error(error);
@@ -135,7 +163,7 @@ const submitTemporada = async (
     setTemporadas(ordenadas);
 
     setTemporadaSeleccionada(
-      nuevaTemporada.id.toString()
+      nuevaTemporada.documentId
     );
 
     setOpen(false);
@@ -154,17 +182,14 @@ const submitTemporada = async (
   }
 };
 
-  useEffect(() => {
-    if (ev) {
-      setForm({
-        nombre_evento: ev.nombre_evento,
-        fecha_inicio_ev: ev.fecha_inicio_ev,
-        fecha_termino_ev: ev.fecha_termino_ev,
-        logo: null,
-        banner: null,
-      });
-    }
-  }, [ev]);
+useEffect(() => {
+  if (!ev) return;
+
+  setForm((prev) => ({
+    ...prev,
+    nombre_evento: ev.nombre_evento,
+  }));
+}, [ev]);
 
   if (!ev) {
     return (
@@ -186,90 +211,84 @@ const submitTemporada = async (
   return `${day}-${month}-${year}`;
 };
 
-  const getEstadoEvento = (
-    fechaInicio: string,
-    fechaTermino: string
-  ) => {
+ const getEstadoEvento = (
+  fechaInicio?: string,
+  fechaTermino?: string
+) => {
 
-    const hoy = new Date();
+  if (!fechaInicio || !fechaTermino) {
+    return "Preparación";
+  }
 
-    const inicio = new Date(fechaInicio);
+  const hoy = new Date();
 
-    const termino = new Date(fechaTermino);
+  const inicio = new Date(fechaInicio);
+  const termino = new Date(fechaTermino);
 
-    hoy.setHours(0,0,0,0);
-    inicio.setHours(0,0,0,0);
-    termino.setHours(0,0,0,0);
+  hoy.setHours(0,0,0,0);
+  inicio.setHours(0,0,0,0);
+  termino.setHours(0,0,0,0);
 
-    if (hoy < inicio) {
-      return "Preparación";
+  if (hoy < inicio) {
+    return "Preparación";
+  }
+
+  if (hoy > termino) {
+    return "Finalizado";
+  }
+
+  return "En Progreso";
+};
+
+ const saveChanges = async () => {
+  try {
+    let logoId = ev?.img_logo_ev?.id;
+    let bannerId = ev?.img_banner_ev?.id;
+
+    if (form.logo) {
+      const uploaded = await EventosService.uploadImage(form.logo);
+      logoId = uploaded.id;
     }
 
-    if (hoy > termino) {
-      return "Finalizado";
+    if (form.banner) {
+      const uploaded = await EventosService.uploadImage(form.banner);
+      bannerId = uploaded.id;
     }
 
-    return "En Progreso";
-  };
+    // 1. UPDATE EVENTO BASE
+    await EventosService.update(ev.documentId, {
+      nombre_evento: form.nombre_evento,
+      img_logo_ev: logoId,
+      img_banner_ev: bannerId,
+    });
 
-  const saveChanges = async () => {
+    // 2. BUSCAR EDICIÓN EXISTENTE
+   await EventoEdicionService.upsert(
+  ev.documentId,
+  temporadaSeleccionada,
+  {
+    fecha_inicio: form.fecha_inicio,
+    fecha_termino: form.fecha_termino,
+  }
+);
 
-    const fechaInicio = new Date(form.fecha_inicio_ev);
-    const fechaTermino = new Date(form.fecha_termino_ev);
+    // reload edición
+    const nueva = await EventoEdicionService.getByEventoAndTemporada(
+      ev.documentId,
+      temporadaSeleccionada
+    );
 
-    if (fechaTermino < fechaInicio) {
-      alert(
-        "La fecha de término no puede ser menor a la fecha de inicio."
-      );
-      return;
-    }
-    
-    try {
+    setEdicion(nueva);
 
-      let logoId = ev?.img_logo_ev?.id;
-      let bannerId = ev?.img_banner_ev?.id;
+    const actualizado = await EventosService.get(ev.documentId);
+    setEv(actualizado);
 
-      if (form.logo) {
-        const uploaded =
-          await EventosService.uploadImage(form.logo);
-
-        logoId = uploaded.id;
-      }
-
-      if (form.banner) {
-        const uploaded =
-          await EventosService.uploadImage(form.banner);
-
-        bannerId = uploaded.id;
-      }
-
-      const payload: any = {
-        nombre_evento: form.nombre_evento,
-        fecha_inicio_ev: form.fecha_inicio_ev,
-        fecha_termino_ev: form.fecha_termino_ev,
-        img_logo_ev: logoId,
-        img_banner_ev: bannerId,
-      };
-
-      await EventosService.update(
-        ev.documentId,
-        payload
-      );
-
-      const actualizado =
-        await EventosService.get(ev.documentId);
-
-      setEv(actualizado);
-
-      setEditing(false);
-
-    } catch (error) {
-
-      console.error(error);
-
-      alert("Error al actualizar evento");
-    }
-  };
+    setEditing(false);
+  } catch (error) {
+    console.error(error);
+    alert("Error al guardar evento");
+  }
+};
 
   return (
     <AppShell>
@@ -293,8 +312,8 @@ const submitTemporada = async (
                 >
                 {temporadas.map((t) => (
                   <option
-                    key={t.id}
-                    value={t.id}
+                    key={t.documentId}
+                    value={t.documentId}
                   >
                     {t.nombre_temp}
                   </option>
@@ -303,50 +322,12 @@ const submitTemporada = async (
             
               </select>
 
-              <button onClick={() => setOpen(true)} className="btn-primary whitespace-nowrap min-w-[200px]"><Plus className="w-4 h-4" />Nueva Temporada</button>
            </div>
          
         }
       />
 
-      <Modal
-        open={open}
-        onClose={() => setOpen(false)}
-        title="Nueva Temporada"
-      >
-        <form
-          onSubmit={submitTemporada}
-          className="space-y-4"
-        >
-          <div>
-
-            <label className="label">
-              Nombre de la temporada
-            </label>
-
-            <input
-              className="input"
-              value={temporadaForm.nombre_temp}
-              onChange={(e) =>
-                setTemporadaForm({
-                  nombre_temp: e.target.value,
-                })
-              }
-              required
-            />
-
-          </div>
-
-          <button
-            type="submit"
-            className="btn-primary w-full"
-          >
-            Crear
-          </button>
-
-        </form>
-      </Modal>
-
+     
       <div className="card overflow-hidden mb-6">
 
           {/* HERO */}
@@ -511,16 +492,16 @@ const submitTemporada = async (
                   <input
                     type="date"
                     className="input"
-                    value={form.fecha_inicio_ev}
+                    value={form.fecha_inicio}
                     onChange={(e) =>
                       setForm({
                         ...form,
-                        fecha_inicio_ev: e.target.value,
+                        fecha_inicio: e.target.value,
                       })
                     }
                   />
                 ) : (
-                  formatDate(ev.fecha_inicio_ev)
+                  formatDate(edicion?.fecha_inicio ?? "")
                 )}
               </div>
 
@@ -535,21 +516,21 @@ const submitTemporada = async (
               <div
                 className={`text-xl font-bold ${
                   getEstadoEvento(
-                    ev.fecha_inicio_ev,
-                    ev.fecha_termino_ev
+                    form.fecha_inicio,
+                    form.fecha_termino
                   ) === "Preparación"
                     ? "text-yellow-400"
                     : getEstadoEvento(
-                        ev.fecha_inicio_ev,
-                        ev.fecha_termino_ev
+                        form.fecha_inicio,
+                        form.fecha_termino
                       ) === "En Progreso"
                     ? "text-green-400"
                     : "text-red-400"
                 }`}
               >
                 {getEstadoEvento(
-                  ev.fecha_inicio_ev,
-                  ev.fecha_termino_ev
+                  form.fecha_inicio,
+                  form.fecha_termino
                 )}
               </div>
 
@@ -566,16 +547,16 @@ const submitTemporada = async (
                   <input
                     type="date"
                     className="input"
-                    value={form.fecha_termino_ev}
+                    value={form.fecha_termino}
                     onChange={(e) =>
                       setForm({
                         ...form,
-                        fecha_termino_ev: e.target.value,
+                        fecha_termino: e.target.value,
                       })
                     }
                   />
                 ) : (
-                  formatDate(ev.fecha_termino_ev)
+                  formatDate(edicion?.fecha_termino ?? "")
                 )}
               </div>
 

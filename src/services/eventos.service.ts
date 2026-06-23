@@ -50,7 +50,7 @@ export const EventosService = {
     return flatten<Evento>(data);
   },
 
-  async update(documentId: string, payload: Partial<Evento>): Promise<Evento> {
+  async update(documentId: string, payload: any): Promise<Evento> {
 
     const { data } = await api.put(`/eventos/${documentId}`, { data: payload });
 
