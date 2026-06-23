@@ -223,7 +223,7 @@ function EventosPageContent() {
             {ev.img_banner_ev?.url ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img
-                src={`${ev.img_banner_ev.url}`} //http://localhost:1337 es la URL base de Strapi, ajustar si es diferente
+                src={`http://localhost:1337${ev.img_banner_ev.url}`} //http://localhost:1337 es la URL base de Strapi, ajustar si es diferente
                 alt={ev.nombre_evento}
                 className="absolute inset-0 w-full h-full object-cover opacity-80 group-hover:opacity-100 transition"
               />
@@ -250,7 +250,6 @@ function EventosPageContent() {
                 type="file"
                 accept="image/*"
                 className="input"
-                required
                 onChange={(e) =>
                   setForm({
                     ...form,
@@ -266,7 +265,6 @@ function EventosPageContent() {
             <input
               type="file"
               accept="image/*"
-              required
               className="input"
               onChange={(e) =>
                 setForm({

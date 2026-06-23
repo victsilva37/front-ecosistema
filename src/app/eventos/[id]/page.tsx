@@ -240,54 +240,111 @@ useEffect(() => {
   return "En Progreso";
 };
 
- const saveChanges = async () => {
+const saveChanges = async () => {
   try {
-    let logoId = ev?.img_logo_ev?.id;
-    let bannerId = ev?.img_banner_ev?.id;
+
+    // =====================================
+    // EVENTO BASE
+    // =====================================
+
+    let logoId =
+      ev?.img_logo_ev?.id;
+
+    let bannerId =
+      ev?.img_banner_ev?.id;
 
     if (form.logo) {
-      const uploaded = await EventosService.uploadImage(form.logo);
+
+      const uploaded =
+        await EventosService.uploadImage(
+          form.logo
+        );
+
       logoId = uploaded.id;
     }
 
     if (form.banner) {
-      const uploaded = await EventosService.uploadImage(form.banner);
+
+      const uploaded =
+        await EventosService.uploadImage(
+          form.banner
+        );
+
       bannerId = uploaded.id;
     }
 
-    // 1. UPDATE EVENTO BASE
-    await EventosService.update(ev.documentId, {
-      nombre_evento: form.nombre_evento,
-      img_logo_ev: logoId,
-      img_banner_ev: bannerId,
-    });
+    const payload: any = {
+      nombre_evento:
+        form.nombre_evento,
+    };
 
-    // 2. BUSCAR EDICIÓN EXISTENTE
-   await EventoEdicionService.upsert(
-  ev.documentId,
-  temporadaSeleccionada,
-  {
-    fecha_inicio: form.fecha_inicio,
-    fecha_termino: form.fecha_termino,
-  }
-);
+    if (logoId) {
+      payload.img_logo_ev =
+        logoId;
+    }
 
-    // reload edición
-    const nueva = await EventoEdicionService.getByEventoAndTemporada(
+    if (bannerId) {
+      payload.img_banner_ev =
+        bannerId;
+    }
+
+    await EventosService.update(
       ev.documentId,
-      temporadaSeleccionada
+      payload
     );
+
+  } catch (error) {
+
+    console.error(error);
+
+    alert(
+      "Error al guardar información del evento."
+    );
+  }
+
+  try {
+
+    // =====================================
+    // EDICIÓN DE TEMPORADA
+    // =====================================
+
+    await EventoEdicionService.upsert(
+      ev.documentId,
+      temporadaSeleccionada,
+      {
+        fecha_inicio:
+          form.fecha_inicio || undefined,
+
+        fecha_termino:
+          form.fecha_termino || undefined,
+      }
+    );
+
+    const nueva =
+      await EventoEdicionService.getByEventoAndTemporada(
+        ev.documentId,
+        temporadaSeleccionada
+      );
 
     setEdicion(nueva);
 
-    const actualizado = await EventosService.get(ev.documentId);
-    setEv(actualizado);
-
-    setEditing(false);
   } catch (error) {
+
     console.error(error);
-    alert("Error al guardar evento");
+
+    alert(
+      "No se pudieron guardar las fechas de esta temporada."
+    );
   }
+
+  const actualizado =
+    await EventosService.get(
+      ev.documentId
+    );
+
+  setEv(actualizado);
+
+  setEditing(false);
 };
 
   return (
@@ -334,11 +391,11 @@ useEffect(() => {
 
          <div className="relative h-72">
 
-            {ev.img_banner_ev?.url ? (
+            {previewBanner || ev.img_banner_ev?.url ? (
               <img
                 src={
                   previewBanner ||
-                  `${ev.img_banner_ev.url}`
+                  `http://localhost:1337${ev.img_banner_ev?.url}`
                 }
                 alt={ev.nombre_evento}
                 className="absolute inset-0 w-full h-full object-cover"
@@ -410,14 +467,21 @@ useEffect(() => {
                       }
                     }}
                   >
-                    <img
-                      src={
-                        previewLogo ||
-                        `${ev.img_logo_ev?.url}`
-                      }
-                      alt={ev.nombre_evento}
-                      className="w-full h-full object-contain"
-                    />
+                    {previewLogo || ev.img_logo_ev?.url ? (
+                      <img
+                        src={
+                          previewLogo ||
+                          `http://localhost:1337${ev.img_logo_ev?.url}`
+                        }
+                        alt={ev.nombre_evento}
+                        className="w-full h-full object-contain"
+                      />
+                    ) : (
+                      <div className="flex flex-col items-center text-gray-500 text-sm">
+                        <span className="text-3xl mb-2">🖼️</span>
+                        Sin logo
+                      </div>
+                    )}
                   </div>
 
                   {editing && (
