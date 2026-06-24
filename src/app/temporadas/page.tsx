@@ -13,6 +13,7 @@ export default function TemporadasPage() {
   const [items, setItems] = useState<Temporada[]>([]);
   const [open, setOpen] = useState(false);
   const [form, setForm] = useState({ nombre_temp: "" });
+  const [loading, setLoading] = useState(false);
 
   // ===============================
   // FORMATO DE FECHA
@@ -148,6 +149,8 @@ export default function TemporadasPage() {
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
 
+    setLoading(true);
+
     try {
       await TemporadasService.create({
         ...form,
@@ -264,7 +267,7 @@ export default function TemporadasPage() {
           </div>
 
           <button type="submit" className="btn-primary w-full">
-            Crear
+            {loading ? "Creando..." : "Crear"}
           </button>
         </form>
       </Modal>

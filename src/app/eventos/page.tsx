@@ -35,6 +35,7 @@ function EventosPageContent() {
   const [equipos, setEquipos] = useState<Equipo[]>([]);
   const [temps, setTemps] = useState<Temporada[]>([]);
   const [open, setOpen] = useState(false);
+  const [isCreating, setIsCreating] = useState(false);
   const [form, setForm] = useState({
     nombre_evento: "",
     fecha_inicio_ev: "",
@@ -103,6 +104,8 @@ function EventosPageContent() {
       );
       return;
     }
+
+    setIsCreating(true);
 
     try {
 
@@ -223,7 +226,7 @@ function EventosPageContent() {
             {ev.img_banner_ev?.url ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img
-                src={`http://localhost:1337${ev.img_banner_ev.url}`} //http://localhost:1337 es la URL base de Strapi, ajustar si es diferente
+                src={`${ev.img_banner_ev.url}`} //http://localhost:1337 es la URL base de Strapi, ajustar si es diferente
                 alt={ev.nombre_evento}
                 className="absolute inset-0 w-full h-full object-cover opacity-80 group-hover:opacity-100 transition"
               />
@@ -402,7 +405,9 @@ function EventosPageContent() {
         )}
         </div>      */}
               
-          <button type="submit" className="btn-primary w-full">Crear</button>
+          <button type="submit" className="btn-primary w-full">
+            {isCreating ? "Creando..." : "Crear"}
+          </button>
         </form>
       </Modal>
     </AppShell>
