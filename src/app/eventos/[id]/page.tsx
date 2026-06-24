@@ -320,6 +320,10 @@ const saveChanges = async () => {
       }
     );
 
+    await TemporadasService.updateFechasFromEdiciones(
+      temporadaSeleccionada
+    );
+
     const nueva =
       await EventoEdicionService.getByEventoAndTemporada(
         ev.documentId,

@@ -4,14 +4,12 @@ import { useEffect, useState } from "react";
 import { AppShell } from "@/components/AppShell";
 import { PageHeader } from "@/components/PageHeader";
 import { TemporadasService } from "@/services/temporadas.service";
-import { EventosService } from "@/services/eventos.service";
-import type { Temporada, Evento } from "@/types";
+import type { Temporada, EventoEdicion } from "@/types";
 import { CalendarRange, Zap, CircleDot } from "lucide-react";
 
 export default function DashboardPage() {
   const [temp, setTemp] = useState<Temporada | null>(null);
   const [mensaje, setMensaje] = useState("");
-  const [eventos, setEventos] = useState<Evento[]>([]);
   const [loading, setLoading] = useState(true);
 
   const formatDate = (fecha: string) => {
@@ -19,61 +17,123 @@ export default function DashboardPage() {
     return `${day}/${month}/${year}`;
   };
 
-  const getEstadoEvento = (
-    fechaInicio: string,
-    fechaTermino: string
+
+  const obtenerFechasTemporada = (
+    temp: Temporada
   ) => {
-    const hoy = new Date();
 
-    const inicio = new Date(fechaInicio);
-    const termino = new Date(fechaTermino);
+    const ediciones =
+      temp.evento_edicions?.filter(
+        (ed) =>
+          ed.fecha_inicio &&
+          ed.fecha_termino
+      ) || [];
 
-    hoy.setHours(0, 0, 0, 0);
-    inicio.setHours(0, 0, 0, 0);
-    termino.setHours(0, 0, 0, 0);
-
-    if (hoy < inicio) {
-      return "Preparación";
+    if (!ediciones.length) {
+      return {
+        inicio: null,
+        termino: null,
+      };
     }
 
-    if (hoy > termino) {
-      return "Finalizado";
-    }
+    const inicios =
+      ediciones.map(
+        (ed) =>
+          new Date(
+            ed.fecha_inicio!
+          ).getTime()
+      );
 
-    return "En Progreso";
+    const terminos =
+      ediciones.map(
+        (ed) =>
+          new Date(
+            ed.fecha_termino!
+          ).getTime()
+      );
+
+    return {
+      inicio: new Date(
+        Math.min(...inicios)
+      )
+        .toISOString()
+        .split("T")[0],
+
+      termino: new Date(
+        Math.max(...terminos)
+      )
+        .toISOString()
+        .split("T")[0],
+    };
   };
+
 
   useEffect(() => {
     (async () => {
       try {
-        const [temps, evs] = await Promise.all([
+        const [temps] = await Promise.all([
           TemporadasService.list(),
-          EventosService.list(),
+
         ]);
 
         const hoy = new Date();
 
         hoy.setHours(0, 0, 0, 0);
 
-        const temporadaVigente = temps.find((t) => {
-          const inicio = new Date(t.fecha_inicio_temp);
-          const termino = new Date(t.fecha_termino_temp);
+       const temporadaVigente =
+      temps.find((t) => {
+        const fechas =
+          obtenerFechasTemporada(t);
 
-          inicio.setHours(0, 0, 0, 0);
-          termino.setHours(0, 0, 0, 0);
+        if (
+          !fechas.inicio ||
+          !fechas.termino
+        ) {
+          return false;
+        }
 
-          return hoy >= inicio && hoy <= termino;
-        });
+        const inicio =
+          new Date(fechas.inicio);
 
-        setTemp(temporadaVigente || null);
+        const termino =
+          new Date(fechas.termino);
 
-       if (temporadaVigente?.fecha_termino_temp) {
+        inicio.setHours(0, 0, 0, 0);
+        termino.setHours(0, 0, 0, 0);
+
+        return (
+          hoy >= inicio &&
+          hoy <= termino
+        );
+      }) ||
+
+      // Si ninguna está vigente, tomar la más reciente
+      temps.sort((a, b) => {
+
+        const fechaA =
+          obtenerFechasTemporada(a).inicio;
+
+        const fechaB =
+          obtenerFechasTemporada(b).inicio;
+
+        if (!fechaA) return 1;
+        if (!fechaB) return -1;
+
+        return (
+          new Date(fechaB).getTime() -
+          new Date(fechaA).getTime()
+        );
+      })[0];
+
+    setTemp(temporadaVigente || null);
+
+      const fechas = temporadaVigente ? obtenerFechasTemporada(temporadaVigente): null;
+
+      if (fechas?.termino) {
 
           const hoy = new Date();
 
-          const termino = new Date(
-            temporadaVigente.fecha_termino_temp
-          );
+          const termino =new Date(fechas.termino);
 
           const dias =
             Math.ceil(
@@ -140,22 +200,82 @@ export default function DashboardPage() {
 
           {temp ? (() => {
 
+            const fechas =
+              obtenerFechasTemporada(temp);
+
+            if (
+              !fechas.inicio ||
+              !fechas.termino
+            ) {
+
+              return (
+
+                <div className="space-y-4">
+
+                  <div className="flex items-center justify-between p-6 rounded-xl bg-bg-elevated border border-line">
+
+                    <div className="flex-1">
+
+                      <div className="font-display text-2xl font-bold text-ink">
+                        {temp.nombre_temp}
+                      </div>
+
+                    </div>
+
+                    <div className="flex items-center gap-3 rounded-xl border border-yellow-500/30 bg-yellow-500/10 px-5 py-4">
+
+                      <Zap className="w-5 h-5 text-yellow-400" />
+
+                      <span className="text-sm text-ink">
+                        La temporada aún no tiene fechas definidas.
+                      </span>
+
+                    </div>
+
+                  </div>
+
+                  <div className="rounded-xl border border-line bg-bg-elevated px-5 py-4">
+
+                    <div className="flex items-center gap-2 text-xs uppercase tracking-widest text-ink-dim mb-2">
+
+                      <CircleDot className="w-4 h-4" />
+
+                      Noticias del ecosistema
+
+                    </div>
+
+                    <div className="text-sm text-ink-mute">
+                      Próximamente aparecerán noticias automáticas,
+                      resultados y actualizaciones de los eventos.
+                    </div>
+
+                  </div>
+
+                </div>
+
+              );
+            }
+
             const hoy = new Date();
 
+            hoy.setHours(0, 0, 0, 0);
+
             const inicio = new Date(
-              temp.fecha_inicio_temp
+              fechas.inicio
             );
 
             const termino = new Date(
-              temp.fecha_termino_temp
+              fechas.termino
             );
 
             inicio.setHours(0, 0, 0, 0);
             termino.setHours(0, 0, 0, 0);
 
             const diasRestantes = Math.ceil(
-              (termino.getTime() -
-                hoy.getTime()) /
+              (
+                termino.getTime() -
+                hoy.getTime()
+              ) /
               (1000 * 60 * 60 * 24)
             );
 
@@ -184,13 +304,16 @@ export default function DashboardPage() {
 
                 <div className="flex items-center justify-between p-6 rounded-xl bg-bg-elevated border border-line">
 
-
                   {/* MENSAJE DEL SISTEMA */}
 
                   <div className="flex-1">
 
                     <div className="font-display text-2xl font-bold text-ink">
                       {temp.nombre_temp}
+                    </div>
+
+                    <div className="text-sm text-ink-dim mt-1">
+                      Desde el {formatDate(fechas.inicio)} hasta {formatDate(fechas.termino)}
                     </div>
 
                   </div>
@@ -205,15 +328,12 @@ export default function DashboardPage() {
 
                   </div>
 
-
                 </div>
-
-                
 
                 {/* FUTURAS NOTICIAS */}
 
                 <div className="rounded-xl border border-line bg-bg-elevated px-5 py-4">
-git sta
+
                   <div className="flex items-center gap-2 text-xs uppercase tracking-widest text-ink-dim mb-2">
 
                     <CircleDot className="w-4 h-4" />

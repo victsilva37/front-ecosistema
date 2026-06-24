@@ -14,13 +14,18 @@ export interface Temporada {
   documentId: string;
 
   nombre_temp: string;
-  fecha_inicio_temp: string;
-  fecha_termino_temp: string;
 
-  porc_avance: number;
+  fecha_inicio_temp?: string | null;
+  fecha_termino_temp?: string | null;
 
-  eventos?: Evento[];
+  porc_avance?: number;
+
+  evento_edicions?: EventoEdicion[];
+
+  fechaCalculadaInicio?: string | null;
+  fechaCalculadaTermino?: string | null;
 }
+
 export interface TipoEvento { id: number; nombre_tipo_ev: string; }
 export interface EstadoEvento { id: number; nombre_estado_ev: string; }
 
