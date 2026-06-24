@@ -17,6 +17,7 @@ export default function EquiposPage() {
   nombre_equipo: "",
   logo: null as File | null,
 });
+  const [submitting, setSubmitting] = useState(false);
 
   const load = () => EquiposService.list().then(setItems).catch(console.error);
   useEffect(() => { load(); }, []);
@@ -24,6 +25,8 @@ export default function EquiposPage() {
   const submit = async (e: React.FormEvent) => {
 
   e.preventDefault();
+
+  setSubmitting(true);
 
   try {
 
@@ -73,6 +76,9 @@ export default function EquiposPage() {
     console.error(error);
 
     alert("Error al guardar equipo");
+  }
+  finally {
+    setSubmitting(false);
   }
 };
 
@@ -192,9 +198,9 @@ export default function EquiposPage() {
               />
             </div>
 
-            <button className="btn-primary w-full">
-            {editingTeam ? "Guardar cambios" : "Crear"}
-          </button>
+            <button className="btn-primary w-full" disabled={submitting}>
+              {submitting ? "Creando" : (editingTeam ? "Guardar cambios" : "Crear")}
+            </button>
         </form>
       </Modal>
     </AppShell>
