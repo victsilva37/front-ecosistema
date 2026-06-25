@@ -4,42 +4,192 @@ import { useParams, useRouter } from "next/navigation";
 import { AppShell } from "@/components/AppShell";
 import { PageHeader } from "@/components/PageHeader";
 import { EventosService } from "@/services/eventos.service";
-import type { Evento } from "@/types";
+import type { Evento, EventoEdicion, Temporada } from "@/types";
+import { TemporadasService } from "@/services/temporadas.service";
+import { EventoEdicionService } from "@/services/evento-edicion.service";
+import { useRef } from "react";
+import { Edit3Icon } from "lucide-react";
 
 export default function EventoDetalle() {
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
   const [ev, setEv] = useState<Evento | null>(null);
+  const [temporadas, setTemporadas] = useState<Temporada[]>([]);
+  const [temporadaSeleccionada, setTemporadaSeleccionada] =
+  useState<string>("");
+  const [edicion, setEdicion] = useState<EventoEdicion | null>(null);
+  const saveLock = useRef(false);
+  const loadLock = useRef(false);
+  const [open, setOpen] = useState(false);
 
   const [editing, setEditing] = useState(false);
   const [previewLogo, setPreviewLogo] = useState<string | null>(null);
   const [previewBanner, setPreviewBanner] = useState<string | null>(null);
 
-  const [form, setForm] = useState({
-    nombre_evento: "",
-    fecha_inicio_ev: "",
-    fecha_termino_ev: "",
-    logo: null as File | null,
-    banner: null as File | null,
-  });
+ const [form, setForm] = useState({
+  nombre_evento: "",
+  fecha_inicio: "",
+  fecha_termino: "",
+  logo: null as File | null,
+  banner: null as File | null,
+});
+
+  const [temporadaForm, setTemporadaForm] = useState({
+  nombre_temp: "",
+});
+
+
+const loadEdicion = async () => {
+  if (!ev || !temporadaSeleccionada) return;
+
+  const data =
+    await EventoEdicionService.getByEventoAndTemporada(
+      ev.documentId,
+      temporadaSeleccionada
+    );
+
+  setEdicion(data || null);
+
+  setForm((prev) => ({
+    ...prev,
+    fecha_inicio: data?.fecha_inicio ?? "",
+    fecha_termino: data?.fecha_termino ?? "",
+  }));
+};
+useEffect(() => {
+
+
+  loadEdicion();
+}, [ev, temporadaSeleccionada]);
 
   useEffect(() => {
-    EventosService.get(id)
-      .then(setEv)
-      .catch(console.error);
-  }, [id]);
+  const load = async () => {
+    try {
 
-  useEffect(() => {
-    if (ev) {
-      setForm({
-        nombre_evento: ev.nombre_evento,
-        fecha_inicio_ev: ev.fecha_inicio_ev,
-        fecha_termino_ev: ev.fecha_termino_ev,
-        logo: null,
-        banner: null,
-      });
+      const evento =
+        await EventosService.get(id);
+
+      setEv(evento);
+
+      const temps =
+  await TemporadasService.list();
+
+  const ordenadas = [...temps].sort(
+    (a, b) => {
+
+      if (!a.fecha_inicio_temp) return 1;
+      if (!b.fecha_inicio_temp) return -1;
+
+      return (
+        new Date(b.fecha_inicio_temp).getTime() -
+        new Date(a.fecha_inicio_temp).getTime()
+      );
     }
-  }, [ev]);
+  );
+
+  setTemporadas(ordenadas);
+
+  const hoy = new Date();
+
+  hoy.setHours(0, 0, 0, 0);
+
+  const vigente =
+    ordenadas.find((t) => {
+
+      if (
+        !t.fecha_inicio_temp ||
+        !t.fecha_termino_temp
+      ) {
+        return false;
+      }
+
+      const inicio =
+        new Date(t.fecha_inicio_temp);
+
+      const termino =
+        new Date(t.fecha_termino_temp);
+
+      inicio.setHours(0, 0, 0, 0);
+      termino.setHours(0, 0, 0, 0);
+
+      return (
+        hoy >= inicio &&
+        hoy <= termino
+      );
+    });
+
+  setTemporadaSeleccionada(
+  vigente?.documentId ??
+  ordenadas[0]?.documentId ??
+  ""
+);
+
+    } catch (error) {
+      console.error(error);
+    }
+  };
+  load();
+}, [id]);
+
+const submitTemporada = async (
+  e: React.FormEvent
+) => {
+
+  e.preventDefault();
+
+  try {
+
+    const nuevaTemporada = await TemporadasService.create({
+      nombre_temp:
+        temporadaForm.nombre_temp,
+    });
+
+    const temps =
+      await TemporadasService.list();
+
+    const ordenadas = [...temps].sort(
+      (a, b) => {
+
+        if (!a.fecha_inicio_temp) return 1;
+        if (!b.fecha_inicio_temp) return -1;
+
+        return (
+          new Date(b.fecha_inicio_temp).getTime() -
+          new Date(a.fecha_inicio_temp).getTime()
+        );
+      }
+    );
+
+    setTemporadas(ordenadas);
+
+    setTemporadaSeleccionada(
+      nuevaTemporada.documentId
+    );
+
+    setOpen(false);
+
+    setTemporadaForm({
+      nombre_temp: "",
+    });
+
+  } catch (error) {
+
+    console.error(error);
+
+    alert(
+      "Error al crear la temporada"
+    );
+  }
+};
+
+useEffect(() => {
+  if (!ev) return;
+
+  setForm((prev) => ({
+    ...prev,
+    nombre_evento: ev.nombre_evento,
+  }));
+}, [ev]);
 
   if (!ev) {
     return (
@@ -61,106 +211,195 @@ export default function EventoDetalle() {
   return `${day}-${month}-${year}`;
 };
 
-  const getEstadoEvento = (
-    fechaInicio: string,
-    fechaTermino: string
-  ) => {
+ const getEstadoEvento = (
+  fechaInicio?: string,
+  fechaTermino?: string
+) => {
 
-    const hoy = new Date();
+  if (!fechaInicio || !fechaTermino) {
+    return "Preparación";
+  }
 
-    const inicio = new Date(fechaInicio);
+  const hoy = new Date();
 
-    const termino = new Date(fechaTermino);
+  const inicio = new Date(fechaInicio);
+  const termino = new Date(fechaTermino);
 
-    hoy.setHours(0,0,0,0);
-    inicio.setHours(0,0,0,0);
-    termino.setHours(0,0,0,0);
+  hoy.setHours(0,0,0,0);
+  inicio.setHours(0,0,0,0);
+  termino.setHours(0,0,0,0);
 
-    if (hoy < inicio) {
-      return "Preparación";
+  if (hoy < inicio) {
+    return "Preparación";
+  }
+
+  if (hoy > termino) {
+    return "Finalizado";
+  }
+
+  return "En Progreso";
+};
+
+const saveChanges = async () => {
+  try {
+
+    // =====================================
+    // EVENTO BASE
+    // =====================================
+
+    let logoId =
+      ev?.img_logo_ev?.id;
+
+    let bannerId =
+      ev?.img_banner_ev?.id;
+
+    if (form.logo) {
+
+      const uploaded =
+        await EventosService.uploadImage(
+          form.logo
+        );
+
+      logoId = uploaded.id;
     }
 
-    if (hoy > termino) {
-      return "Finalizado";
+    if (form.banner) {
+
+      const uploaded =
+        await EventosService.uploadImage(
+          form.banner
+        );
+
+      bannerId = uploaded.id;
     }
 
-    return "En Progreso";
-  };
+    const payload: any = {
+      nombre_evento:
+        form.nombre_evento,
+    };
 
-  const saveChanges = async () => {
-
-    const fechaInicio = new Date(form.fecha_inicio_ev);
-    const fechaTermino = new Date(form.fecha_termino_ev);
-
-    if (fechaTermino < fechaInicio) {
-      alert(
-        "La fecha de término no puede ser menor a la fecha de inicio."
-      );
-      return;
+    if (logoId) {
+      payload.img_logo_ev =
+        logoId;
     }
-    
-    try {
 
-      let logoId = ev?.img_logo_ev?.id;
-      let bannerId = ev?.img_banner_ev?.id;
+    if (bannerId) {
+      payload.img_banner_ev =
+        bannerId;
+    }
 
-      if (form.logo) {
-        const uploaded =
-          await EventosService.uploadImage(form.logo);
+    await EventosService.update(
+      ev.documentId,
+      payload
+    );
 
-        logoId = uploaded.id;
+  } catch (error) {
+
+    console.error(error);
+
+    alert(
+      "Error al guardar información del evento."
+    );
+  }
+
+  try {
+
+    // =====================================
+    // EDICIÓN DE TEMPORADA
+    // =====================================
+
+    await EventoEdicionService.upsert(
+      ev.documentId,
+      temporadaSeleccionada,
+      {
+        fecha_inicio:
+          form.fecha_inicio || undefined,
+
+        fecha_termino:
+          form.fecha_termino || undefined,
       }
+    );
 
-      if (form.banner) {
-        const uploaded =
-          await EventosService.uploadImage(form.banner);
+    await TemporadasService.updateFechasFromEdiciones(
+      temporadaSeleccionada
+    );
 
-        bannerId = uploaded.id;
-      }
-
-      const payload: any = {
-        nombre_evento: form.nombre_evento,
-        fecha_inicio_ev: form.fecha_inicio_ev,
-        fecha_termino_ev: form.fecha_termino_ev,
-        img_logo_ev: logoId,
-        img_banner_ev: bannerId,
-      };
-
-      await EventosService.update(
+    const nueva =
+      await EventoEdicionService.getByEventoAndTemporada(
         ev.documentId,
-        payload
+        temporadaSeleccionada
       );
 
-      const actualizado =
-        await EventosService.get(ev.documentId);
+    setEdicion(nueva);
 
-      setEv(actualizado);
+  } catch (error) {
 
-      setEditing(false);
+    console.error(error);
 
-    } catch (error) {
+    alert(
+      "No se pudieron guardar las fechas de esta temporada."
+    );
+  }
 
-      console.error(error);
+  const actualizado =
+    await EventosService.get(
+      ev.documentId
+    );
 
-      alert("Error al actualizar evento");
-    }
-  };
+  setEv(actualizado);
+
+  setEditing(false);
+};
 
   return (
     <AppShell>
-      <PageHeader title={ev.nombre_evento} breadcrumb={<span>Eventos &rsaquo; Información del evento</span>} />
+      <PageHeader
+        title={ev.nombre_evento}
+        breadcrumb={
+          <span>
+            Eventos &rsaquo; Información del evento
+          </span>
+        }
+        actions={
+           <div className="flex items-center gap-2">
+               <select
+                  className="input min-w-[180px]"
+                  value={temporadaSeleccionada}
+                  onChange={(e) =>
+                    setTemporadaSeleccionada(
+                      e.target.value
+                    )
+                  }
+                >
+                {temporadas.map((t) => (
+                  <option
+                    key={t.documentId}
+                    value={t.documentId}
+                  >
+                    {t.nombre_temp}
+                  </option>
+                  
+                ))}
+            
+              </select>
 
+           </div>
+         
+        }
+      />
+
+     
       <div className="card overflow-hidden mb-6">
 
           {/* HERO */}
 
          <div className="relative h-72">
 
-            {ev.img_banner_ev?.url ? (
+            {previewBanner || ev.img_banner_ev?.url ? (
               <img
                 src={
                   previewBanner ||
-                  `${ev.img_banner_ev.url}`
+                  `${ev.img_banner_ev?.url}`
                 }
                 alt={ev.nombre_evento}
                 className="absolute inset-0 w-full h-full object-cover"
@@ -232,14 +471,21 @@ export default function EventoDetalle() {
                       }
                     }}
                   >
-                    <img
-                      src={
-                        previewLogo ||
-                        `${ev.img_logo_ev?.url}`
-                      }
-                      alt={ev.nombre_evento}
-                      className="w-full h-full object-contain"
-                    />
+                    {previewLogo || ev.img_logo_ev?.url ? (
+                      <img
+                        src={
+                          previewLogo ||
+                          `${ev.img_logo_ev?.url}`
+                        }
+                        alt={ev.nombre_evento}
+                        className="w-full h-full object-contain"
+                      />
+                    ) : (
+                      <div className="flex flex-col items-center text-gray-500 text-sm">
+                        <span className="text-3xl mb-2">🖼️</span>
+                        Sin logo
+                      </div>
+                    )}
                   </div>
 
                   {editing && (
@@ -314,16 +560,16 @@ export default function EventoDetalle() {
                   <input
                     type="date"
                     className="input"
-                    value={form.fecha_inicio_ev}
+                    value={form.fecha_inicio}
                     onChange={(e) =>
                       setForm({
                         ...form,
-                        fecha_inicio_ev: e.target.value,
+                        fecha_inicio: e.target.value,
                       })
                     }
                   />
                 ) : (
-                  formatDate(ev.fecha_inicio_ev)
+                  formatDate(edicion?.fecha_inicio ?? "")
                 )}
               </div>
 
@@ -338,21 +584,21 @@ export default function EventoDetalle() {
               <div
                 className={`text-xl font-bold ${
                   getEstadoEvento(
-                    ev.fecha_inicio_ev,
-                    ev.fecha_termino_ev
+                    form.fecha_inicio,
+                    form.fecha_termino
                   ) === "Preparación"
                     ? "text-yellow-400"
                     : getEstadoEvento(
-                        ev.fecha_inicio_ev,
-                        ev.fecha_termino_ev
+                        form.fecha_inicio,
+                        form.fecha_termino
                       ) === "En Progreso"
                     ? "text-green-400"
                     : "text-red-400"
                 }`}
               >
                 {getEstadoEvento(
-                  ev.fecha_inicio_ev,
-                  ev.fecha_termino_ev
+                  form.fecha_inicio,
+                  form.fecha_termino
                 )}
               </div>
 
@@ -369,16 +615,16 @@ export default function EventoDetalle() {
                   <input
                     type="date"
                     className="input"
-                    value={form.fecha_termino_ev}
+                    value={form.fecha_termino}
                     onChange={(e) =>
                       setForm({
                         ...form,
-                        fecha_termino_ev: e.target.value,
+                        fecha_termino: e.target.value,
                       })
                     }
                   />
                 ) : (
-                  formatDate(ev.fecha_termino_ev)
+                  formatDate(edicion?.fecha_termino ?? "")
                 )}
               </div>
 

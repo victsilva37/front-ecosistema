@@ -11,11 +11,19 @@ export interface Usuario {
 
 export interface Temporada {
   id: number;
+  documentId: string;
+
   nombre_temp: string;
-  fecha_inicio_temp: string; // ISO
-  fecha_termino_temp: string;
-  porc_avance: number;
-  eventos?: Evento[];
+
+  fecha_inicio_temp?: string | null;
+  fecha_termino_temp?: string | null;
+
+  porc_avance?: number;
+
+  evento_edicions?: EventoEdicion[];
+
+  fechaCalculadaInicio?: string | null;
+  fechaCalculadaTermino?: string | null;
 }
 
 export interface TipoEvento { id: number; nombre_tipo_ev: string; }
@@ -37,8 +45,6 @@ export interface Evento {
   img_logo_ev?: Media;
   img_banner_ev?: Media;
 
-  fecha_inicio_ev: string;
-  fecha_termino_ev: string;
 
   createdAt?: string;
   updatedAt?: string;
@@ -50,6 +56,22 @@ export interface Evento {
 
   equipos?: Equipo[];
 }
+
+export interface EventoEdicion {
+  id: number;
+  documentId: string;
+
+  fecha_inicio?: string | null;
+  fecha_termino?: string | null;
+  
+  evento?: Evento;
+  temporada?: Temporada;
+
+  createdAt?: string;
+  updatedAt?: string;
+  publishedAt?: string;
+}
+
 export interface Equipo {
   id: number;
   documentId: string;

@@ -35,6 +35,7 @@ function EventosPageContent() {
   const [equipos, setEquipos] = useState<Equipo[]>([]);
   const [temps, setTemps] = useState<Temporada[]>([]);
   const [open, setOpen] = useState(false);
+  const [isCreating, setIsCreating] = useState(false);
   const [form, setForm] = useState({
     nombre_evento: "",
     fecha_inicio_ev: "",
@@ -103,6 +104,8 @@ function EventosPageContent() {
       );
       return;
     }
+
+    setIsCreating(true);
 
     try {
 
@@ -223,7 +226,7 @@ function EventosPageContent() {
             {ev.img_banner_ev?.url ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img
-                src={`${ev.img_banner_ev.url}`}
+                src={`${ev.img_banner_ev.url}`} 
                 alt={ev.nombre_evento}
                 className="absolute inset-0 w-full h-full object-cover opacity-80 group-hover:opacity-100 transition"
               />
@@ -233,12 +236,6 @@ function EventosPageContent() {
             <div className="absolute inset-0 bg-gradient-to-t from-bg via-bg/40 to-transparent" />
             <div className="absolute bottom-0 left-0 right-0 p-4">
               <div className="font-display font-bold text-lg text-white drop-shadow">{ev.nombre_evento}</div>
-              <div className="text-xs text-cyan-soft mt-1">
-                {getEstadoEvento(
-                  ev.fecha_inicio_ev,
-                  ev.fecha_termino_ev
-                )}
-              </div>
             </div>
           </Link>
         ))}
@@ -256,7 +253,6 @@ function EventosPageContent() {
                 type="file"
                 accept="image/*"
                 className="input"
-                required
                 onChange={(e) =>
                   setForm({
                     ...form,
@@ -272,7 +268,6 @@ function EventosPageContent() {
             <input
               type="file"
               accept="image/*"
-              required
               className="input"
               onChange={(e) =>
                 setForm({
@@ -284,16 +279,11 @@ function EventosPageContent() {
           </div>
           <div><label className="label">Nombre del evento</label>
             <input className="input" value={form.nombre_evento} onChange={e => setForm({ ...form, nombre_evento: e.target.value })} required /></div>
-          <div className="grid grid-cols-2 gap-3">
-            <div><label className="label">Fecha inicio</label>
-              <input type="date" className="input" value={form.fecha_inicio_ev} onChange={e => setForm({ ...form, fecha_inicio_ev: e.target.value })} required /></div>
-            <div><label className="label">Fecha término</label>
-              <input type="date" className="input" value={form.fecha_termino_ev} onChange={e => setForm({ ...form, fecha_termino_ev: e.target.value })} required /></div>
-          </div>
+        
           
           
     
-          <div><label className="label">Tipo de evento</label>
+          {/* <div><label className="label">Tipo de evento</label>
 
             <select
               className="input"
@@ -353,7 +343,7 @@ function EventosPageContent() {
                           {eq.img_logo_eq ? (
                             // eslint-disable-next-line @next/next/no-img-element
                             <img
-                              src={`http://localhost:1337${eq.img_logo_eq.url}`}
+                              src={`${eq.img_logo_eq.url}`}
                               alt={eq.nombre_equipo}
                               className="w-full h-full object-cover"
                             />
@@ -413,9 +403,11 @@ function EventosPageContent() {
             )}
           </div>
         )}
-        </div>     
+        </div>      */}
               
-          <button type="submit" className="btn-primary w-full">Crear</button>
+          <button type="submit" className="btn-primary w-full">
+            {isCreating ? "Creando..." : "Crear"}
+          </button>
         </form>
       </Modal>
     </AppShell>
